@@ -9,9 +9,15 @@ This is a **cloud macOS build workspace** for evaluating the 1.3.2.3A Web/Capaci
 - Target: iOS 16+.
 - CI: `.github/workflows/ios-simulator.yml` runs on GitHub-hosted macOS, compiles with `xcodebuild`, boots an iPhone simulator, installs the app, launches it, captures a screenshot and app log, then uploads artifacts.
 
+## Actual first cloud simulator result
+
+Run `51361063312` passed every workflow step (pnpm install, Capacitor sync, Xcode simulator build, simulator boot, install, launch, screenshot artifact). The real screenshot is in `artifacts-cloud-run/artifacts/ios-simulator-launch.png`.
+
+The launched shell displays **“本地数据打不开 / NativeCore plugin is not implemented on ios”**. The Web app detects the native iOS Capacitor bridge and requires the custom Android NativeCore storage bridge before it will render. Therefore this milestone validates only the cloud build/simulator pipeline and diagnoses the first native porting blocker; it is not a usable iOS app.
+
 ## Important incomplete native work
 
-The Android release uses custom native `NativeCore` and Wake implementations. They are not present in the generic Capacitor iOS template. Therefore the first simulator run is a smoke/build test of the shared Web UI only; real encrypted API-key configuration, chat streaming, persistence, notifications and background Wake require Swift implementations and iPhone verification. Do not describe this workspace as a finished iOS release.
+The Android release uses custom native `NativeCore` and Wake implementations. They are not present in the generic Capacitor iOS template. Next work is to port the NativeCore API (database persistence, secure API-key configuration, chat streaming) in Swift, then Wake/notifications and iPhone verification. Do not describe this workspace as a finished iOS release.
 
 ## Build trigger
 
