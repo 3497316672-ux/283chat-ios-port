@@ -54,8 +54,19 @@ jobs:
           find build/Build/Products -maxdepth 3 -name '*.app' -print
           test -d "$APP_PATH"
           xcrun simctl install "$UDID" "$APP_PATH"
-          xcrun simctl launch "$UDID" com.local.chat283 | tee artifacts/launch.txt
-          sleep 20
+          launch_ok=0
+          for attempt in 1 2 3 4 5 6 7 8; do
+            if xcrun simctl launch "$UDID" com.local.chat283 > artifacts/launch.txt 2>&1; then
+              launch_ok=1
+              cat artifacts/launch.txt
+              break
+            fi
+            echo "launch attempt $attempt not ready yet"
+            cat artifacts/launch.txt
+            sleep 10
+          done
+          if [ "$launch_ok" != "1" ]; then echo "Simulator launch failed after retries"; exit 1; fi
+          sleep 25
           xcrun simctl io "$UDID" screenshot artifacts/ios-simulator-launch.png
           xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "App"' --style compact > artifacts/app-log.txt || true
           xcrun simctl listapps "$UDID" > artifacts/installed-apps.txt
