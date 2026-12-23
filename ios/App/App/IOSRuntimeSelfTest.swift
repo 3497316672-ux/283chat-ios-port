@@ -4,8 +4,11 @@ import Capacitor
 
 /// Debug-only bridge probe, enabled by a simulator launch environment variable. Never used in normal app flow.
 enum IOSRuntimeSelfTest {
+    private static var scheduled = false
     static func scheduleIfRequested(webView: WKWebView?) {
-        guard ProcessInfo.processInfo.environment["GCHAT_IOS_SELFTEST"] == "1", let webView = webView else { return }
+        guard ProcessInfo.processInfo.environment["GCHAT_IOS_SELFTEST"] == "1", let webView = webView, !scheduled else { return }
+        scheduled = true
+        print("GCHAT_IOS_SELFTEST scheduled")
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
             let script = """
             const P = window.Capacitor && window.Capacitor.Plugins;

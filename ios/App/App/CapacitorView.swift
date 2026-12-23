@@ -2,6 +2,11 @@ import SwiftUI
 import Capacitor
 
 class NativeBridgeViewController: CAPBridgeViewController {
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        IOSRuntimeSelfTest.scheduleIfRequested(webView: webView)
+    }
+
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(NativeCorePlugin())
         bridge?.registerPluginInstance(ReplyNotifyPlugin())
