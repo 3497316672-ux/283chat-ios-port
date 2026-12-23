@@ -24,6 +24,7 @@ public class NativeCorePlugin: CAPPlugin, CAPBridgedPlugin {
 
     private let service = "com.local.chat283.keys"
     private let configKey = "nativeConfig"
+    private var chatTasks: [String: Task<Void, Never>] = [:]
     private let defaults: [String: Any] = [
         "chatEndpoint": "https://api.deepseek.com/chat/completions",
         "judgeMode": "follow-chat",
@@ -109,8 +110,85 @@ public class NativeCorePlugin: CAPPlugin, CAPBridgedPlugin {
         } catch { call.reject("Cannot save database", "IO_ERROR", error) }
     }
 
-    @objc func startChat(_ call: CAPPluginCall) { call.unimplemented("Native chat streaming is not yet ported to iOS") }
-    @objc func abortChat(_ call: CAPPluginCall) { call.resolve() }
+    private func emitChat(_ requestId: String, _ payload: [String: Any]) {
+        DispatchQueue.main.async { [weak self] in
+            var data = payload
+            data["requestId"] = requestId
+            self?.notifyListeners("chat", data: data)
+        }
+    }
+
+    @objc func startChat(_ call: CAPPluginCall) {
+        guard let requestId = call.getString("requestId"), !requestId.isEmpty else { call.reject("缺少聊天请求编号。", "INVALID_REQUEST"); return }
+        guard let messages = call.options["messages"] as? [[String: Any]], !messages.isEmpty else { call.reject("聊天消息不能为空。", "INVALID_MESSAGES"); return }
+        let cfg = config()
+        let route = call.getString("route") ?? "aux"
+        var endpoint = route == "judge" ? (cfg["judgeEndpoint"] as? String ?? "") : (cfg["chatEndpoint"] as? String ?? "")
+        var model = call.getString("model") ?? (cfg["chatModel"] as? String ?? "deepseek-v4-flash")
+        if route == "judge" {
+            let judgeEndpoint = cfg["judgeEndpoint"] as? String ?? ""
+            if !judgeEndpoint.isEmpty { endpoint = judgeEndpoint }
+            let judgeModel = cfg["judgeModel"] as? String ?? ""
+            if !judgeModel.isEmpty { model = judgeModel }
+        }
+        var apiKey = readKey(route == "judge" ? "judge" : "deepseek")
+        if route == "judge" && apiKey.isEmpty { apiKey = readKey("deepseek") }
+        guard !apiKey.isEmpty else { call.reject("请先保存聊天 API Key。", "NO_API_KEY"); return }
+        guard let url = URL(string: endpoint), !endpoint.isEmpty else { call.reject("聊天接口地址无效。", "INVALID_ENDPOINT"); return }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 180
+        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        do {
+            request.httpBody = try JSONSerialization.data(withJSONObject: ["model": model, "messages": messages, "stream": true])
+        } catch { call.reject("无法编码聊天请求。", "ENCODE_ERROR"); return }
+        chatTasks[requestId]?.cancel()
+        chatTasks[requestId] = Task { [weak self] in
+            guard let self = self else { return }
+            do {
+                let (bytes, response) = try await URLSession.shared.bytes(for: request)
+                guard let http = response as? HTTPURLResponse else { throw NSError(domain: "NativeCore", code: 1, userInfo: [NSLocalizedDescriptionKey: "没有收到服务器响应。"]) }
+                guard http.statusCode == 200 else {
+                    var detail = ""
+                    for try await line in bytes.lines { detail += line; if detail.count > 500 { break } }
+                    self.emitChat(requestId, ["type": "error", "message": "模型请求失败（HTTP \(http.statusCode)）\(detail.isEmpty ? "" : "：\(detail)")"])
+                    self.chatTasks.removeValue(forKey: requestId)
+                    return
+                }
+                var finished = false
+                for try await line in bytes.lines {
+                    try Task.checkCancellation()
+                    guard line.hasPrefix("data:") else { continue }
+                    let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
+                    if payload == "[DONE]" { finished = true; break }
+                    guard let data = payload.data(using: .utf8), let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
+                    if let choices = json["choices"] as? [[String: Any]], let delta = choices.first?["delta"] as? [String: Any], let text = delta["content"] as? String, !text.isEmpty {
+                        self.emitChat(requestId, ["type": "delta", "text": text])
+                    }
+                    if let error = json["error"] as? [String: Any] {
+                        self.emitChat(requestId, ["type": "error", "message": error["message"] as? String ?? "模型请求失败"])
+                        self.chatTasks.removeValue(forKey: requestId)
+                        return
+                    }
+                }
+                if !Task.isCancelled {
+                    self.emitChat(requestId, finished ? ["type": "done"] : ["type": "error", "message": "模型连接意外结束，请重试"])
+                }
+            } catch is CancellationError {
+            } catch {
+                if !Task.isCancelled { self.emitChat(requestId, ["type": "error", "message": error.localizedDescription]) }
+            }
+            self.chatTasks.removeValue(forKey: requestId)
+        }
+        call.resolve()
+    }
+
+    @objc func abortChat(_ call: CAPPluginCall) {
+        if let requestId = call.getString("requestId") { chatTasks[requestId]?.cancel(); chatTasks.removeValue(forKey: requestId) }
+        call.resolve()
+    }
     @objc func embed(_ call: CAPPluginCall) { call.unimplemented("Embedding requests are not yet ported to iOS") }
     @objc func rerank(_ call: CAPPluginCall) { call.unimplemented("Reranking requests are not yet ported to iOS") }
 }
