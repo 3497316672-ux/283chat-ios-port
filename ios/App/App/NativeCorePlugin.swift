@@ -197,11 +197,11 @@ public class NativeCorePlugin: CAPPlugin, CAPBridgedPlugin {
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = data
-        URLSession.shared.dataTask(with: request) { response, _, error in
+        URLSession.shared.dataTask(with: request) { responseData, urlResponse, error in
             if let error = error { completion(nil, error.localizedDescription); return }
-            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            guard status == 200, let data = data, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                let detail = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            let status = (urlResponse as? HTTPURLResponse)?.statusCode ?? 0
+            guard status == 200, let responseData = responseData, let json = try? JSONSerialization.jsonObject(with: responseData) as? [String: Any] else {
+                let detail = responseData.flatMap { String(data: $0, encoding: .utf8) } ?? ""
                 completion(nil, "HTTP \(status) \(detail.prefix(260))"); return
             }
             completion(json, nil)
