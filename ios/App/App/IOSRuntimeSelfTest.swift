@@ -6,7 +6,7 @@ import Capacitor
 enum IOSRuntimeSelfTest {
     private static var scheduled = false
     static func scheduleIfRequested(webView: WKWebView?) {
-        #if DEBUG
+        #if targetEnvironment(simulator)
         let enabled = true
         #else
         let enabled = false
