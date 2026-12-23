@@ -13,6 +13,7 @@ enum IOSRuntimeSelfTest {
         #endif
         guard enabled, !scheduled else { return }
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: docs, withIntermediateDirectories: true)
         guard let webView = webView else {
             try? "waiting-for-webview".write(to: docs.appendingPathComponent("ios-runtime-selftest.status"), atomically: true, encoding: .utf8)
             return
