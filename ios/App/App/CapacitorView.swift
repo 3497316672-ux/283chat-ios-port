@@ -8,6 +8,7 @@ class NativeBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(BackupFilePlugin())
         bridge?.registerPluginInstance(MemoryFilePlugin())
         bridge?.registerPluginInstance(LoreCorePlugin())
+        bridge?.registerPluginInstance(WakeBridgePlugin())
     }
 }
 
