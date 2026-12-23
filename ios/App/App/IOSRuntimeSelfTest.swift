@@ -6,9 +6,15 @@ import Capacitor
 enum IOSRuntimeSelfTest {
     private static var scheduled = false
     static func scheduleIfRequested(webView: WKWebView?) {
-        guard ProcessInfo.processInfo.environment["GCHAT_IOS_SELFTEST"] == "1", let webView = webView, !scheduled else { return }
+        let enabled = ProcessInfo.processInfo.environment["GCHAT_IOS_SELFTEST"] == "1" || CommandLine.arguments.contains("--gchat-ios-selftest")
+        guard enabled, !scheduled else { return }
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        guard let webView = webView else {
+            try? "waiting-for-webview".write(to: docs.appendingPathComponent("ios-runtime-selftest.status"), atomically: true, encoding: .utf8)
+            return
+        }
         scheduled = true
-        print("GCHAT_IOS_SELFTEST scheduled")
+        try? "scheduled".write(to: docs.appendingPathComponent("ios-runtime-selftest.status"), atomically: true, encoding: .utf8)
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
             let script = """
             const P = window.Capacitor && window.Capacitor.Plugins;
@@ -41,7 +47,6 @@ enum IOSRuntimeSelfTest {
                 case .success(let value): payload = value as? String ?? String(describing: value)
                 case .failure(let error): payload = "{\"ok\":false,\"error\":\"\(error.localizedDescription.replacingOccurrences(of: "\"", with: "\\\""))\"}"
                 }
-                let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                 try? payload.write(to: docs.appendingPathComponent("ios-runtime-selftest.json"), atomically: true, encoding: .utf8)
                 print("GCHAT_IOS_SELFTEST_RESULT \(payload)")
             }

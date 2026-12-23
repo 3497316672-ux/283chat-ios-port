@@ -54,13 +54,17 @@ jobs:
           find build/Build/Products -maxdepth 3 -name '*.app' -print
           test -d "$APP_PATH"
           xcrun simctl install "$UDID" "$APP_PATH"
-          SIMCTL_CHILD_GCHAT_IOS_SELFTEST=1 xcrun simctl launch "$UDID" com.local.chat283 | tee artifacts/launch.txt
+          xcrun simctl launch "$UDID" com.local.chat283 --gchat-ios-selftest | tee artifacts/launch.txt
           sleep 20
           xcrun simctl io "$UDID" screenshot artifacts/ios-simulator-launch.png
           xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "App"' --style compact > artifacts/app-log.txt || true
           xcrun simctl listapps "$UDID" > artifacts/installed-apps.txt
           DATA_DIR=$(xcrun simctl get_app_container "$UDID" com.local.chat283 data)
-          if [ ! -f "$DATA_DIR/Documents/ios-runtime-selftest.json" ]; then echo "Native bridge self-test result missing"; exit 1; fi
+          if [ ! -f "$DATA_DIR/Documents/ios-runtime-selftest.json" ]; then
+            echo "Native bridge self-test result missing"
+            cat "$DATA_DIR/Documents/ios-runtime-selftest.status" 2>/dev/null || true
+            exit 1
+          fi
           cp "$DATA_DIR/Documents/ios-runtime-selftest.json" artifacts/ios-runtime-selftest.json
           python3 - <<'PY'
           import json
