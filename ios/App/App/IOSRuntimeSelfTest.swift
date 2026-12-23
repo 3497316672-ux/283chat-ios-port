@@ -6,7 +6,11 @@ import Capacitor
 enum IOSRuntimeSelfTest {
     private static var scheduled = false
     static func scheduleIfRequested(webView: WKWebView?) {
-        let enabled = ProcessInfo.processInfo.environment["GCHAT_IOS_SELFTEST"] == "1" || CommandLine.arguments.contains("--gchat-ios-selftest")
+        #if DEBUG
+        let enabled = true
+        #else
+        let enabled = false
+        #endif
         guard enabled, !scheduled else { return }
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         guard let webView = webView else {

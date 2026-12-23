@@ -54,7 +54,7 @@ jobs:
           find build/Build/Products -maxdepth 3 -name '*.app' -print
           test -d "$APP_PATH"
           xcrun simctl install "$UDID" "$APP_PATH"
-          xcrun simctl launch "$UDID" com.local.chat283 --gchat-ios-selftest | tee artifacts/launch.txt
+          xcrun simctl launch "$UDID" com.local.chat283 | tee artifacts/launch.txt
           sleep 20
           xcrun simctl io "$UDID" screenshot artifacts/ios-simulator-launch.png
           xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "App"' --style compact > artifacts/app-log.txt || true
