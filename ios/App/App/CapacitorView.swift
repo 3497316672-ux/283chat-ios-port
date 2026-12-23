@@ -6,6 +6,7 @@ class NativeBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(NativeCorePlugin())
         bridge?.registerPluginInstance(ReplyNotifyPlugin())
         bridge?.registerPluginInstance(BackupFilePlugin())
+        bridge?.registerPluginInstance(MemoryFilePlugin())
     }
 }
 
