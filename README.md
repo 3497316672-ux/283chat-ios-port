@@ -9,11 +9,11 @@ This is a **cloud macOS build workspace** for evaluating the 1.3.2.3A Web/Capaci
 - Target: iOS 16+.
 - CI: `.github/workflows/ios-simulator.yml` runs on GitHub-hosted macOS, compiles with `xcodebuild`, boots an iPhone simulator, installs the app, launches it, captures a screenshot and app log, then uploads artifacts.
 
-## Actual first cloud simulator result
+## Cloud simulator results
 
-Run `51361063312` passed every workflow step (pnpm install, Capacitor sync, Xcode simulator build, simulator boot, install, launch, screenshot artifact). The real screenshot is in `artifacts-cloud-run/artifacts/ios-simulator-launch.png`.
-
-The launched shell displays **“本地数据打不开 / NativeCore plugin is not implemented on ios”**. The Web app detects the native iOS Capacitor bridge and requires the custom Android NativeCore storage bridge before it will render. Therefore this milestone validates only the cloud build/simulator pipeline and diagnoses the first native porting blocker; it is not a usable iOS app.
+- First run `51361063312`: Xcode build and simulator launch succeeded; app displayed missing `NativeCore` plugin.
+- After adding `ios/App/App/NativeCorePlugin.swift` and registering it in `NativeBridgeViewController`, run `51364106992` passed all steps and the real iPhone simulator screenshot shows the 3A character list (29 characters, search, avatars, bottom navigation). Evidence: `evidence/ios-simulator-nativecore.png`.
+- Implemented Swift bridge stage 1: UserDefaults config, Keychain key status/save/clear, Application Support SQLite load/save. Chat streaming, embeddings/rerank and Wake remain to be ported; tapping chat will still report unimplemented until `startChat` is implemented.
 
 ## Important incomplete native work
 
