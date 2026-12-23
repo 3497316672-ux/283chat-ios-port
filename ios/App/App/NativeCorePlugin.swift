@@ -189,6 +189,53 @@ public class NativeCorePlugin: CAPPlugin, CAPBridgedPlugin {
         if let requestId = call.getString("requestId") { chatTasks[requestId]?.cancel(); chatTasks.removeValue(forKey: requestId) }
         call.resolve()
     }
-    @objc func embed(_ call: CAPPluginCall) { call.unimplemented("Embedding requests are not yet ported to iOS") }
-    @objc func rerank(_ call: CAPPluginCall) { call.unimplemented("Reranking requests are not yet ported to iOS") }
+    private func postSiliconFlow(_ url: String, key: String, body: [String: Any], completion: @escaping ([String: Any]?, String?) -> Void) {
+        guard let target = URL(string: url), let data = try? JSONSerialization.data(withJSONObject: body) else { completion(nil, "请求编码失败"); return }
+        var request = URLRequest(url: target)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 90
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = data
+        URLSession.shared.dataTask(with: request) { response, _, error in
+            if let error = error { completion(nil, error.localizedDescription); return }
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard status == 200, let data = data, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                let detail = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+                completion(nil, "HTTP \(status) \(detail.prefix(260))"); return
+            }
+            completion(json, nil)
+        }.resume()
+    }
+
+    @objc func embed(_ call: CAPPluginCall) {
+        let key = readKey("siliconflow")
+        guard !key.isEmpty else { call.reject("请先在设置里保存硅基流动 API Key。", "NO_API_KEY"); return }
+        guard let texts = call.options["texts"] as? [String], !texts.isEmpty else { call.resolve(["vectors": []]); return }
+        postSiliconFlow("https://api.siliconflow.cn/v1/embeddings", key: key, body: ["model": "Qwen/Qwen3-Embedding-0.6B", "input": texts, "encoding_format": "float"]) { json, error in
+            if let error = error { call.reject("向量化请求失败：\(error)", "EMBED_FAILED"); return }
+            let rows = json?["data"] as? [[String: Any]] ?? []
+            let vectors = rows.compactMap { $0["embedding"] as? [Double] }
+            if vectors.count != texts.count { call.reject("向量化返回数量不一致。", "EMBED_COUNT") } else { call.resolve(["vectors": vectors]) }
+        }
+    }
+
+    @objc func rerank(_ call: CAPPluginCall) {
+        let key = readKey("siliconflow")
+        guard !key.isEmpty else { call.reject("请先在设置里保存硅基流动 API Key。", "NO_API_KEY"); return }
+        let query = call.getString("query") ?? ""
+        let documents = call.options["documents"] as? [String] ?? []
+        let topN = call.getInt("topN") ?? 0
+        if documents.isEmpty || topN <= 0 { call.resolve(["results": []]); return }
+        postSiliconFlow("https://api.siliconflow.cn/v1/rerank", key: key, body: ["model": "Qwen/Qwen3-Reranker-0.6B", "query": query, "documents": documents, "top_n": topN, "return_documents": false]) { json, error in
+            if let error = error { call.reject("重排请求失败：\(error)", "RERANK_FAILED"); return }
+            let rows = json?["results"] as? [[String: Any]] ?? []
+            let results: [[String: Any]] = rows.compactMap { row in
+                guard let index = row["index"] as? Int else { return nil }
+                let score = (row["relevance_score"] as? Double) ?? (row["score"] as? Double) ?? 0
+                return ["index": index, "score": score]
+            }
+            call.resolve(["results": results])
+        }
+    }
 }
