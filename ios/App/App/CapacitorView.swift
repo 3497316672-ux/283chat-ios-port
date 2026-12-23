@@ -9,6 +9,7 @@ class NativeBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(MemoryFilePlugin())
         bridge?.registerPluginInstance(LoreCorePlugin())
         bridge?.registerPluginInstance(WakeBridgePlugin())
+        IOSRuntimeSelfTest.scheduleIfRequested(webView: webView)
     }
 }
 
