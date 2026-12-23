@@ -1,24 +1,36 @@
 # 283Chat iOS port workspace
 
-This is a **cloud macOS build workspace** for evaluating the 1.3.2.3A Web/Capacitor UI on iOS. It is not yet a complete feature-parity iPhone app.
+This is a GitHub-hosted macOS / iPhone Simulator build workspace for 283Chat 1.3.2.3B.2.1. It is not yet a verified feature-complete iPhone release.
 
 ## Current scope
 
-- Web assets: official 1.3.2.3A bundle copied into `www/`.
-- Native shell: official Capacitor 9.2.0 iOS template generated on Windows; Xcode project under `ios/App`.
-- Target: iOS 16+.
-- CI: `.github/workflows/ios-simulator.yml` runs on GitHub-hosted macOS, compiles with `xcodebuild`, boots an iPhone simulator, installs the app, launches it, captures a screenshot and app log, then uploads artifacts.
+- Web assets: latest Android 3B.2.1 `app.groupchat.3B21.js` (SHA-256 `50ba5e32…`), including final nativePromise message-order guard.
+- Native shell: Capacitor 9.2.0, iOS 16+, Xcode project under `ios/App`.
+- CI: `.github/workflows/ios-simulator.yml` runs on GitHub macOS, installs dependencies, syncs assets, builds with xcodebuild, boots an iPhone simulator, installs/launches the app, screenshots and uploads the xcodebuild/app logs.
 
-## Cloud simulator results
+## Implemented Swift native plugins
 
-- First run `51361063312`: Xcode build and simulator launch succeeded; app displayed missing `NativeCore` plugin.
-- After adding `ios/App/App/NativeCorePlugin.swift` and registering it in `NativeBridgeViewController`, run `51364106992` passed all steps and the real iPhone simulator screenshot shows the 3A character list (29 characters, search, avatars, bottom navigation). Evidence: `evidence/ios-simulator-nativecore.png`.
-- Implemented Swift bridge stage 1: UserDefaults config, Keychain key status/save/clear, Application Support SQLite load/save. Chat streaming, embeddings/rerank and Wake remain to be ported; tapping chat will still report unimplemented until `startChat` is implemented.
+- `NativeCore`: UserDefaults config, Keychain key save/status/clear, Application Support SQLite load/save, URLSession SSE chat `startChat` / `abortChat`, SiliconFlow embed/rerank.
+- `ReplyNotify`: local notification for finished replies; iOS notification delegate handles foreground display and tap navigation into character/conversation.
+- `BackupFile`: UIDocumentPicker import/export of `.283backup` JSON.
+- `MemoryFile`: UIDocumentPicker import/export of `.283mem`.
+- `LoreCore`: `.283lore` picker, gzip decode, SQLite package validation/import, status/remove, character/global scoped cosine search over stored float32 vectors. Returned fields match the Web search/rerank contract.
+- `WakeBridge`: persisted settings/context/outbox/unread API, notification permission and test notification. **Android-style AI proactive generation while backgrounded, daily plans, alarm scheduling and real outbox production are not implemented.** The adapter reports `backgroundSupported:false` and returns an empty/no-plan status instead of fabricating messages.
 
-## Important incomplete native work
+## Evidence and status
 
-The Android release uses custom native `NativeCore` and Wake implementations. They are not present in the generic Capacitor iOS template. Next work is to port the NativeCore API (database persistence, secure API-key configuration, chat streaming) in Swift, then Wake/notifications and iPhone verification. Do not describe this workspace as a finished iOS release.
+- Build `51390913842` (commit `f86ef42b`): all steps success after adding LoreCore and WakeBridge adapter; screenshot and log downloaded locally under `artifacts-wake-lore/`.
+- Earlier successful runs: `51387443945` (LoreCore, latest 3B.1 assets), `51369823763` (NativeCore embed/rerank), `51366595626` (streaming chat), `51364106992` (first real 3A UI load).
+- Earliest failure `51361063312` showed `NativeCore plugin is not implemented on ios`; fixed by registering the Swift bridge.
+- All Swift changes compile on GitHub Xcode. Real cloud artfacts are screenshots/logs, not proof that API keys or notification permissions were configured.
+
+## Remaining verification / work
+
+1. Real device/simulator interactive verification requires entering the user's own API keys in iOS settings; keys must never be committed.
+2. End-to-end SSE/embed/rerank/Lore import/search and notification tap need interactive or mock-server test evidence; compile alone is not enough.
+3. Full wake background execution (daily plan/generator/dispatch/reconcile/sleep alarm) remains unported.
+4. Real iPhone background/ATS/keychain/Keychain-access and App Store release signing have not been tested.
 
 ## Build trigger
 
-Run the `iOS Simulator smoke` workflow from the GitHub Actions tab, or push to `main`.
+Run the `iOS Simulator smoke` workflow from GitHub Actions, or push to `main`.
