@@ -5,6 +5,7 @@ class NativeBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(NativeCorePlugin())
         bridge?.registerPluginInstance(ReplyNotifyPlugin())
+        bridge?.registerPluginInstance(BackupFilePlugin())
     }
 }
 
