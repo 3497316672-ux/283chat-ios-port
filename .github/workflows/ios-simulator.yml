@@ -1,0 +1,70 @@
+name: iOS Simulator smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-launch:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Install Capacitor iOS project dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Extract official 3A Web assets
+        run: |
+          mkdir -p www
+          cat www-1.3.2.3A.tar.gz.part* > /tmp/www-1.3.2.3A.tar.gz
+          tar -xzf /tmp/www-1.3.2.3A.tar.gz -C www
+      - name: Sync web assets into iOS project
+        run: node node_modules/@capacitor/cli/bin/capacitor sync ios
+      - name: Show Xcode and simulator inventory
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available
+      - name: Build iPhone Simulator app
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee xcodebuild.log
+      - name: Boot simulator, install, launch and screenshot
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          UDID=$(python3 - <<'PY'
+          import json,subprocess
+          data=json.loads(subprocess.check_output(['xcrun','simctl','list','devices','available','-j']))
+          for runtime,devices in data['devices'].items():
+              for d in devices:
+                  if d.get('isAvailable') and d['name'].startswith('iPhone'):
+                      print(d['udid']); raise SystemExit
+          raise SystemExit('No available iPhone simulator')
+          PY
+          )
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          APP_PATH=build/Build/Products/Debug-iphonesimulator/App.app
+          find build/Build/Products -maxdepth 3 -name '*.app' -print
+          test -d "$APP_PATH"
+          xcrun simctl install "$UDID" "$APP_PATH"
+          xcrun simctl launch "$UDID" com.local.chat283 | tee artifacts/launch.txt
+          sleep 20
+          xcrun simctl io "$UDID" screenshot artifacts/ios-simulator-launch.png
+          xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "App"' --style compact > artifacts/app-log.txt || true
+          xcrun simctl listapps "$UDID" > artifacts/installed-apps.txt
+      - name: Upload simulator screenshot and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-artifacts
+          path: |
+            artifacts
+            xcodebuild.log
+          if-no-files-found: warn

@@ -1,0 +1,14 @@
+{
+	"appId": "com.local.chat283",
+	"appName": "283Chat",
+	"webDir": "www",
+	"backgroundColor": "#14161a",
+	"ios": {
+		"contentInset": "always",
+		"allowLinkPreview": false,
+		"scrollEnabled": true
+	},
+	"packageClassList": [
+		"AppPlugin"
+	]
+}

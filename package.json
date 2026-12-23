@@ -1,0 +1,17 @@
+﻿{
+  "name": "283chat-ios-port",
+  "version": "1.3.2.3",
+  "private": true,
+  "description": "283Chat 1.3.2.3A iOS port engineering workspace",
+  "scripts": {
+    "cap:sync": "cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "latest",
+    "@capacitor/ios": "latest",
+    "@capacitor/app": "latest"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "latest"
+  }
+}
