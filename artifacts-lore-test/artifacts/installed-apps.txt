@@ -1,0 +1,324 @@
+{
+    "com.apple.Bridge" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Bridge.app/";
+        CFBundleDisplayName = Watch;
+        CFBundleExecutable = Bridge;
+        CFBundleIdentifier = "com.apple.Bridge";
+        CFBundleName = Watch;
+        CFBundleVersion = "1.0";
+        DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/3CE7E45F-4CF7-4A27-B3A1-CACBF31A483A/";
+        GroupContainers =         {
+            "243LU875E5.groups.com.apple.podcasts" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/3209D22C-4EC2-4B01-80F5-C42F44154B1A/";
+            "group.com.apple.bridge" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/63EAE8F7-6C98-490F-A67A-2A00BCC1D686/";
+            "group.com.apple.iBooks" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/3E5DF226-BD8A-436E-A575-0C0F38294EC5/";
+            "group.com.apple.icloud.findmydevice.shared-configuration" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/5E782B6F-0E56-416E-B1B6-401CA209B1EF/";
+            "group.com.apple.mail" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/A4DE277F-D0E8-4BCB-BEFB-A91FC73B3220/";
+            "group.com.apple.stocks" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/6E697C9F-D8B5-417E-A910-AE349B2D892B/";
+            "group.com.apple.weather" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/BB23B13C-2643-4EB4-9094-5065D4D0304F/";
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Bridge.app";
+        SBAppTags =         (
+            "watch-companion"
+        );
+    };
+    "com.apple.DocumentsApp" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Files.app/";
+        CFBundleDisplayName = Files;
+        CFBundleExecutable = Files;
+        CFBundleIdentifier = "com.apple.DocumentsApp";
+        CFBundleName = Files;
+        CFBundleVersion = "337.6.3";
+        DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/459B086B-2262-4681-9CF4-D9753DF918AF/";
+        GroupContainers =         {
+            "group.com.apple.DocumentManager" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/54AC0D66-F62C-4C24-A3F4-6101B64E354C/";
+            "group.com.apple.FileProvider.LocalStorage" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/73944E16-5431-48D9-938A-F036EE7CA7C3/";
+            "group.com.apple.tipsnext" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/9850563E-BBB3-43B1-9820-BFFB567678F5/";
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Files.app";
+        SBAppTags =         (
+        );
+    };
+    "com.apple.Fitness" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Fitness.app/";
+        CFBundleDisplayName = Fitness;
+        CFBundleExecutable = Fitness;
+        CFBundleIdentifier = "com.apple.Fitness";
+        CFBundleName = Fitness;
+        CFBundleVersion = "1.0";
+        DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/908AE597-78E6-4FEE-8903-77CEC2EFCE24/";
+        GroupContainers =         {
+            "group.com.apple.Fitness" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/4AC1FE27-00F7-4FAF-B8DE-6B53FE59160C/";
+            "group.com.apple.weather" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/BB23B13C-2643-4EB4-9094-5065D4D0304F/";
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Fitness.app";
+        SBAppTags =         (
+        );
+    };
+    "com.apple.Health" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Health.app/";
+        CFBundleDisplayName = Health;
+        CFBundleExecutable = Health;
+        CFBundleIdentifier = "com.apple.Health";
+        CFBundleName = Health;
+        CFBundleVersion = "5200.5.1";
+        DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/09B90D7E-018E-41AD-AE96-F60E3E7F6DE4/";
+        GroupContainers =         {
+            "group.com.apple.Health" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/B2780032-E6D0-4145-ABF0-3445F018243C/";
+            "group.com.apple.ip.redirects" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/747C4AA4-C562-43FF-8A82-E7AD859D20EF/";
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Health.app";
+        SBAppTags =         (
+        );
+    };
+    "com.apple.Maps" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Maps.app/";
+        CFBundleDisplayName = Maps;
+        CFBundleExecutable = Maps;
+        CFBundleIdentifier = "com.apple.Maps";
+        CFBundleName = Maps;
+        CFBundleVersion = "2864.35.3.6.9";
+        DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/11EC1B3B-1A2B-4D41-A3EC-931308CB685F/";
+        GroupContainers =         {
+            "group.com.apple.Maps" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/3DA898BC-297B-4678-983F-F41426477214/";
+            "group.com.apple.weather.internal" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/E2D8C521-6D35-4237-BDB6-FD42119B0CED/";
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Maps.app";
+        SBAppTags =         (
+        );
+    };
+    "com.apple.MobileAddressBook" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Contacts.app/";
+        CFBundleDisplayName = Contacts;
+        CFBundleExecutable = Contacts;
+        CFBundleIdentifier = "com.apple.MobileAddressBook";
+        CFBundleName = Contacts;
+        CFBundleVersion = "1.0";
+        DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/94E9C921-FC66-44EB-93C0-FCB1DAE77849/";
+        GroupContainers =         {
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Contacts.app";
+        SBAppTags =         (
+            "stand-alone-contacts"
+        );
+    };
+    "com.apple.MobileSMS" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/MobileSMS.app/";
+        CFBundleDisplayName = Messages;
+        CFBundleExecutable = MobileSMS;
+        CFBundleIdentifier = "com.apple.MobileSMS";
+        CFBundleName = MobileSMS;
+        CFBundleVersion = "1402.600.41.2.8";
+        DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/C22E5565-AFA6-450C-AAC6-22E1FB0D7806/";
+        GroupContainers =         {
+            "group.com.apple.PegasusConfiguration" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/ED9E0001-F74A-4F7D-80BD-940FDA80279A/";
+            "group.com.apple.hashtagImages" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/C724C027-F660-4F58-BFBD-5FF3B5C559C3/";
+            "group.com.apple.mobileslideshow.PhotosFileProvider" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/A0B7637B-81BE-4889-B414-994BDED7DC0A/";
+            "group.com.apple.safari" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/1CE1210C-48AB-458F-93A7-7D3BA7717AA3/";
+            "group.com.apple.tipsnext" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/9850563E-BBB3-43B1-9820-BFFB567678F5/";
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/MobileSMS.app";
+        SBAppTags =         (
+        );
+    };
+    "com.apple.Passbook" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Passbook.app/";
+        CFBundleDisplayName = Wallet;
+        CFBundleExecutable = Passbook;
+        CFBundleIdentifier = "com.apple.Passbook";
+        CFBundleName = Wallet;
+        CFBundleVersion = "1591.6.7";
+        DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/807DB172-6592-4180-B6C1-015EC054D2E4/";
+        GroupContainers =         {
+            "com.apple.CoreODI" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/DED837B7-A327-4987-A077-E582989A801F/";
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Passbook.app";
+        SBAppTags =         (
+        );
+    };
+    "com.apple.Passwords" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Passwords.app/";
+        CFBundleDisplayName = Passwords;
+        CFBundleExecutable = Passwords;
+        CFBundleIdentifier = "com.apple.Passwords";
+        CFBundleName = Passwords;
+        CFBundleVersion = "8621.2.5.10.10";
+        DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/D4EC062E-B29B-4B5A-AF5C-3A002304C5A6/";
+        GroupContainers =         {
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Passwords.app";
+        SBAppTags =         (
+        );
+    };
+    "com.apple.Preferences" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Preferences.app/";
+        CFBundleDisplayName = Settings;
+        CFBundleExecutable = Preferences;
+        CFBundleIdentifier = "com.apple.Preferences";
+        CFBundleName = Settings;
+        CFBundleVersion = "1308.4.4";
+        GroupContainers =         {
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Preferences.app";
+        SBAppTags =         (
+        );
+    };
+    "com.apple.PreviewShell" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/PreviewShell.app/";
+        CFBundleDisplayName = "Xcode Previews";
+        CFBundleExecutable = PreviewShell;
+        CFBundleIdentifier = "com.apple.PreviewShell";
+        CFBundleName = "Xcode Previews";
+        CFBundleVersion = "22.40.1";
+        DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/2E0704EA-15EC-4B7C-AE2D-CD20FFEC904A/";
+        GroupContainers =         {
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/PreviewShell.app";
+        SBAppTags =         (
+        );
+    };
+    "com.apple.mobilecal" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/MobileCal.app/";
+        CFBundleDisplayName = Calendar;
+        CFBundleExecutable = MobileCal;
+        CFBundleIdentifier = "com.apple.mobilecal";
+        CFBundleName = MobileCal;
+        CFBundleVersion = 1;
+        DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/4AC917C6-0C8B-45A1-8FE3-D4F4F0B3A584/";
+        GroupContainers =         {
+            "group.com.apple.reminders" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/48CAEB32-9469-4834-82B8-2B8DCCBE25FB/";
+            "group.com.apple.tipsnext" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/9850563E-BBB3-43B1-9820-BFFB567678F5/";
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/MobileCal.app";
+        SBAppTags =         (
+        );
+    };
+    "com.apple.mobilesafari" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/MobileSafari.app/";
+        CFBundleDisplayName = Safari;
+        CFBundleExecutable = MobileSafari;
+        CFBundleIdentifier = "com.apple.mobilesafari";
+        CFBundleName = MobileSafari;
+        CFBundleVersion = "8621.2.5.10.10";
+        DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/C0E731CD-17B2-4102-9CEC-DD255E390977/";
+        GroupContainers =         {
+            "group.com.apple.sports" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/1509CE14-24C3-4E62-905C-2C825CEF2D58/";
+            "group.com.apple.tipsnext" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/9850563E-BBB3-43B1-9820-BFFB567678F5/";
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/MobileSafari.app";
+        SBAppTags =         (
+        );
+    };
+    "com.apple.mobileslideshow" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Photos.app/";
+        CFBundleDisplayName = Photos;
+        CFBundleExecutable = Photos;
+        CFBundleIdentifier = "com.apple.mobileslideshow";
+        CFBundleName = Photos;
+        CFBundleVersion = "760.6.150";
+        GroupContainers =         {
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Photos.app";
+        SBAppTags =         (
+        );
+    };
+    "com.apple.news" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/News.app/";
+        CFBundleDisplayName = News;
+        CFBundleExecutable = News;
+        CFBundleIdentifier = "com.apple.news";
+        CFBundleName = News;
+        CFBundleVersion = 5681;
+        DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/D7719E4D-B08F-4F6D-9916-67E1088996B4/";
+        GroupContainers =         {
+            "group.com.apple.news" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/277CD5C5-D69F-4082-84A4-FF0D633860F1/";
+            "group.com.apple.newsd" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/A8EB5490-0D7A-4A74-B8B5-4B7C72385E1F/";
+            "group.com.apple.stocks-news" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/62BE9DF1-ED48-4026-A8F1-659831B18B91/";
+            "group.com.apple.weather" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/BB23B13C-2643-4EB4-9094-5065D4D0304F/";
+            "group.tvappservices.container" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/B13BA5B5-3078-4C39-A599-18973251B8E4/";
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/News.app";
+        SBAppTags =         (
+        );
+    };
+    "com.apple.reminders" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Reminders.app/";
+        CFBundleDisplayName = Reminders;
+        CFBundleExecutable = Reminders;
+        CFBundleIdentifier = "com.apple.reminders";
+        CFBundleName = Reminders;
+        CFBundleVersion = 3738;
+        DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/9E1A079A-4C44-4807-9327-F61DF52A3937/";
+        GroupContainers =         {
+            "group.com.apple.reminders" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/48CAEB32-9469-4834-82B8-2B8DCCBE25FB/";
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Reminders.app";
+        SBAppTags =         (
+        );
+    };
+    "com.apple.shortcuts" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Shortcuts.app/";
+        CFBundleDisplayName = Shortcuts;
+        CFBundleExecutable = Shortcuts;
+        CFBundleIdentifier = "com.apple.shortcuts";
+        CFBundleName = Shortcuts;
+        CFBundleVersion = "3607.0.2";
+        DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/D28D989A-6693-4375-BA0D-F7AC5024745E/";
+        GroupContainers =         {
+            "group.com.apple.shortcuts" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/04FBAEF6-763E-4DAE-9369-0D51AAAD0BD9/";
+            "group.com.apple.tipsnext" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/9850563E-BBB3-43B1-9820-BFFB567678F5/";
+            "group.is.workflow.my.app" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/CEE1EE15-2C73-4EE2-AA26-EB59447B6A81/";
+            "group.is.workflow.shortcuts" = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Shared/AppGroup/F3D831EB-C6F8-4E8E-97C4-085B40B09D68/";
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Shortcuts.app";
+        SBAppTags =         (
+        );
+    };
+    "com.apple.webapp" =     {
+        ApplicationType = System;
+        Bundle = "file:///Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2018.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Web.app/";
+        CFBundleDisplayName = Web;
+        CFBundleExecutable = Web;
+        CFBundleIdentifier = "com.apple.webapp";
+        CFBundleName = Web;
+        CFBundleVersion = "8621.2.5.10.10";
+        DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/BA2049D2-81C2-48BC-8DB3-0EA33AC5B66C/";
+        GroupContainers =         {
+        };
+        Path = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/Applications/Web.app";
+        SBAppTags =         (
+        );
+    };
+    "com.local.chat283" =     {
+        ApplicationType = User;
+        Bundle = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Bundle/Application/138E51DE-030D-4E7D-9A75-0CD5184C0FD6/App.app/";
+        BundleContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Bundle/Application/138E51DE-030D-4E7D-9A75-0CD5184C0FD6/";
+        CFBundleDisplayName = 283Chat;
+        CFBundleExecutable = App;
+        CFBundleIdentifier = "com.local.chat283";
+        CFBundleName = App;
+        CFBundleVersion = 1;
+        DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/C3FD7D45-39A9-4BBB-89EC-1B69EF8A6537/";
+        GroupContainers =         {
+        };
+        Path = "/Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Bundle/Application/138E51DE-030D-4E7D-9A75-0CD5184C0FD6/App.app";
+        SBAppTags =         (
+        );
+    };
+}

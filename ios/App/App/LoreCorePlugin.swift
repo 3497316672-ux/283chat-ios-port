@@ -2,6 +2,7 @@ import Foundation
 import UIKit
 import UniformTypeIdentifiers
 import Compression
+import Gzip
 import SQLite3
 import Capacitor
 
@@ -78,32 +79,8 @@ public class LoreCorePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
 
     /// Gzip member -> raw deflate -> Compression's zlib decoder. ISIZE is taken from the gzip trailer.
     private func gunzip(_ input: Data) -> Data? {
-        guard input.count > 18, input[0] == 0x1f, input[1] == 0x8b, input[2] == 8 else { return nil }
-        let flags = input[9]
-        if flags & 0xe0 != 0 { return nil }
-        var offset = 10
-        func u16(_ at: Int) -> Int { return Int(input[at]) | Int(input[at + 1]) << 8 }
-        if flags & 0x04 != 0 { guard offset + 2 <= input.count else { return nil }; let extra = u16(offset); offset += 2 + extra; guard offset <= input.count else { return nil } }
-        for flag: UInt8 in [0x08, 0x10, 0x02] {
-            if flags & flag != 0 {
-                if flag == 0x02 { guard offset + 2 <= input.count else { return nil }; offset += 2; continue }
-                while offset < input.count && input[offset] != 0 { offset += 1 }
-                offset += 1
-                guard offset <= input.count else { return nil }
-            }
-        }
-        guard offset < input.count - 8 else { return nil }
-        let trailer = input.count - 8
-        let size = UInt32(input[trailer + 4]) | UInt32(input[trailer + 5]) << 8 | UInt32(input[trailer + 6]) << 16 | UInt32(input[trailer + 7]) << 24
-        guard size > 0, size <= 512 * 1024 * 1024, let deflate = input.subdata(in: offset..<trailer) as Data? else { return nil }
-        let out = UnsafeMutablePointer<UInt8>.allocate(capacity: Int(size))
-        defer { out.deallocate() }
-        let decoded = deflate.withUnsafeBytes { raw -> Int in
-            guard let ptr = raw.bindMemory(to: UInt8.self).baseAddress else { return 0 }
-            return compression_decode_buffer(out, Int(size), ptr, deflate.count, nil, COMPRESSION_ZLIB)
-        }
-        guard decoded == Int(size) else { return nil }
-        return Data(bytes: out, count: decoded)
+        // GzipSwift uses system zlib and handles optional gzip header fields/trailers correctly.
+        return try? input.gunzipped()
     }
 
     public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
