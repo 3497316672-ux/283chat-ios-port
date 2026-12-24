@@ -111,14 +111,16 @@ public class LoreCorePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
     @objc func importTestFixture(_ call: CAPPluginCall) {
         #if targetEnvironment(simulator)
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let url = docs.appendingPathComponent("ios-lore-fixture.283lore")
+        let name = call.getString("name") ?? "ios-lore-fixture.283lore"
+        guard !name.contains("/") && !name.contains("..") && name.hasSuffix(".283lore") else { call.reject("invalid fixture name", "INVALID_NAME"); return }
+        let url = docs.appendingPathComponent(name)
         DispatchQueue.global(qos: .userInitiated).async {
             guard let compressed = try? Data(contentsOf: url), let sqlite = self.gunzip(compressed) else { call.reject("fixture decompress failed", "DECOMPRESS_FAILED"); return }
             let temp = FileManager.default.temporaryDirectory.appendingPathComponent("lore-fixture-\(UUID().uuidString).sqlite")
             do { try sqlite.write(to: temp, options: .atomic) } catch { call.reject("fixture temp write failed", "IO_ERROR", error); return }
             defer { try? FileManager.default.removeItem(at: temp) }
             let meta = self.queryMeta(temp)
-            guard meta["format"] == "283chat.lore", meta["package_version"] == "ios-selftest-v1" else { call.reject("invalid fixture package", "INVALID_PACKAGE"); return }
+            guard meta["format"] == "283chat.lore", meta["package_version"] != nil, Int(meta["embedding_dimensions"] ?? "0") ?? 0 > 0 else { call.reject("invalid fixture package", "INVALID_PACKAGE"); return }
             do {
                 if FileManager.default.fileExists(atPath: self.dbURL.path) { try FileManager.default.removeItem(at: self.dbURL) }
                 try FileManager.default.moveItem(at: temp, to: self.dbURL)

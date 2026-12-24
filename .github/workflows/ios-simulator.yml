@@ -9,6 +9,8 @@ jobs:
   build-and-launch:
     runs-on: macos-15
     timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,6 +64,8 @@ jobs:
           python3 ios/ci/mock_nativecore_server.py artifacts > artifacts/mock-server.log 2>&1 &
           MOCK_PID=$!
           sleep 1
+          gh release download ios-lore-production-fixture --repo "$GITHUB_REPOSITORY" --pattern '*.283lore' --dir build-fixtures --clobber
+          cp build-fixtures/*.283lore "$DATA_DIR/Documents/ios-lore-production.283lore"
           launch_ok=0
           for attempt in 1 2 3 4 5 6 7 8; do
             if xcrun simctl launch "$UDID" com.local.chat283 > artifacts/launch.txt 2>&1; then
@@ -78,7 +82,7 @@ jobs:
           xcrun simctl io "$UDID" screenshot artifacts/ios-simulator-launch.png
           xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "App"' --style compact > artifacts/app-log.txt || true
           xcrun simctl listapps "$UDID" > artifacts/installed-apps.txt
-          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24; do
             if [ -f "$DATA_DIR/Documents/ios-runtime-selftest.json" ]; then break; fi
             sleep 5
           done
@@ -109,6 +113,13 @@ jobs:
           assert r["wakeMessage"]["storylineId"] == "storyline-main"
           assert r["wakeUnreadAfterGenerate"]["counts"]["mano"] == 1
           assert r["wakeOutboxAfterAck"]["messages"] == []
+          assert r["prodLoreStatus"]["imported"] is True
+          assert r["prodLoreStatus"]["chunkCount"] == 11176 and r["prodLoreStatus"]["documentCount"] == 5625
+          assert r["prodLoreStatus"]["characterCount"] == 29 and r["prodLoreStatus"]["embeddingDimensions"] == 1024
+          assert r["prodLoreStatus"]["fileBytes"] == 133328896
+          assert len(r["prodSearchResults"]) == 5
+          assert all(isinstance(x["score"], (int,float)) for x in r["prodSearchResults"])
+          assert r["prodLoreAfterRemove"]["imported"] is False
           assert r["wakeQuietPlan"]["generated"] is False and r["wakeQuietPlan"]["reason"] == "quiet_hours"
           assert r["wakePlanSecond"]["generated"] is False and r["wakePlanSecond"]["reason"] == "daily_target_reached"
           assert any(n["id"] == "wake-message-" + r["wakeMessage"]["id"] and n["title"] == "櫻木真乃" and n["body"] == "呵呵，要不要稍微休息一下？" for n in (r["wakeNotificationDiagnostics"]["pending"] + r["wakeNotificationDiagnostics"]["delivered"]))
