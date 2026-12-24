@@ -174,7 +174,7 @@ enum WakeProactiveEngine {
         let req = UNNotificationRequest(identifier: "wake-message-\(id)", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 0.5, repeats: false))
         // Registering a request is allowed before authorization; it is delivered only if/when the user allows alerts.
         center.add(req, withCompletionHandler: nil)
-        center.requestAuthorization(options: [.alert, .sound], withCompletionHandler: nil)
+        center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
     /// Called by foreground WakeBridge and BGAppRefreshTask. Respects enabled/daily cap/quiet hours/next-due.
