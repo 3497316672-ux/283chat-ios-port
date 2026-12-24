@@ -107,6 +107,9 @@ jobs:
           assert r["wakeMessage"]["storylineId"] == "storyline-main"
           assert r["wakeUnreadAfterGenerate"]["counts"]["mano"] == 1
           assert r["wakeOutboxAfterAck"]["messages"] == []
+          assert r["wakeQuietPlan"]["generated"] is False and r["wakeQuietPlan"]["reason"] == "quiet_hours"
+          assert r["wakePlanSecond"]["generated"] is False and r["wakePlanSecond"]["reason"] == "daily_target_reached"
+          assert any(n["id"] == "wake-message-" + r["wakeMessage"]["id"] and n["title"] == "櫻木真乃" and n["body"] == "呵呵，要不要稍微休息一下？" for n in (r["wakeNotificationDiagnostics"]["pending"] + r["wakeNotificationDiagnostics"]["delivered"]))
           PY
           kill "$MOCK_PID" 2>/dev/null || true
       - name: Upload simulator screenshot and logs

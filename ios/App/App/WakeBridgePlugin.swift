@@ -28,7 +28,9 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "refreshContext", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestNotificationPermission", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "testNotification", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "requestIgnoreBatteryOptimizations", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "requestIgnoreBatteryOptimizations", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "notificationDiagnostics", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clearWakeNotifications", returnType: CAPPluginReturnPromise)
     ]
     private let settingsKey = "gchatWakeSettings"
     private let unreadKey = "gchatWakeUnread"
@@ -122,6 +124,33 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func requestNotificationPermission(_ call: CAPPluginCall) {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
             DispatchQueue.main.async { call.resolve(["granted": granted, "error": error?.localizedDescription ?? NSNull()]) }
+        }
+    }
+
+    @objc func notificationDiagnostics(_ call: CAPPluginCall) {
+        let center = UNUserNotificationCenter.current()
+        center.getNotificationSettings { settings in
+            center.getPendingNotificationRequests { requests in
+                center.getDeliveredNotifications { delivered in
+                    let pending: [[String: Any]] = requests.filter { $0.identifier.hasPrefix("wake-message-") }.map { request in
+                        return ["id": request.identifier, "title": request.content.title, "body": request.content.body, "userInfo": request.content.userInfo]
+                    }
+                    let shown: [[String: Any]] = delivered.filter { $0.request.identifier.hasPrefix("wake-message-") }.map { ["id": $0.request.identifier, "title": $0.request.content.title, "body": $0.request.content.body] }
+                    DispatchQueue.main.async { call.resolve(["authorizationStatus": settings.authorizationStatus.rawValue, "pending": pending, "delivered": shown]) }
+                }
+            }
+        }
+    }
+
+    @objc func clearWakeNotifications(_ call: CAPPluginCall) {
+        let center = UNUserNotificationCenter.current()
+        center.getPendingNotificationRequests { requests in
+            let ids = requests.filter { $0.identifier.hasPrefix("wake-message-") || $0.identifier.hasPrefix("wake-test-") }.map { $0.identifier }
+            center.removePendingNotificationRequests(withIdentifiers: ids)
+            center.getDeliveredNotifications { delivered in
+                center.removeDeliveredNotifications(withIdentifiers: delivered.map { $0.request.identifier }.filter { $0.hasPrefix("wake-message-") || $0.hasPrefix("wake-test-") })
+                DispatchQueue.main.async { call.resolve(["removedRequestIds": ids]) }
+            }
         }
     }
 
