@@ -166,7 +166,7 @@ public class LoreCorePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
             guard sqlite3_open_v2(self.dbURL.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { call.reject("无法打开剧情库", "DB_OPEN"); return }
             defer { sqlite3_close(db) }
             let sql = """
-                SELECT c.id,c.document_id,c.text_zh,c.embedding_text,c.speakers_json,c.event_title,c.chapter_title,v.vector
+                SELECT c.id,c.document_id,c.text_zh,c.embedding_text,c.speakers_json,d.event_title,d.chapter_title,v.vector
                 FROM chunks c JOIN chunk_vectors v ON v.chunk_id=c.id
                 JOIN documents d ON d.id=c.document_id
                 WHERE EXISTS (SELECT 1 FROM chunk_characters cc WHERE cc.chunk_id=c.id AND cc.character_id IN (?, 'global'))
