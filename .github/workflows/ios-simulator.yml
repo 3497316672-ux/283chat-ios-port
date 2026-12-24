@@ -99,6 +99,9 @@ jobs:
           assert abs(r["loreSearch"][2]["score"] + 1) < 0.0001
           assert r["keychainSaveRoundTrip"] is True and r["keychainAfterClear"] is False
           assert r["chatDoneSeen"] is True and "もしもし、テストです。" in r["chatDelta"] and "声は届いていますか？" in r["chatDelta"]
+          assert r["embedResult"]["vectors"] == [[1,0],[0,1]]
+          assert len(r["rerankResult"]["results"]) == 1 and r["rerankResult"]["results"][0]["index"] == 1
+          assert abs(r["rerankResult"]["results"][0]["score"] - 0.92) < 0.0001
           PY
           kill "$MOCK_PID" 2>/dev/null || true
       - name: Upload simulator screenshot and logs

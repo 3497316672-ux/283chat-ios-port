@@ -19,7 +19,8 @@ public class NativeCorePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "startChat", returnType: CAPPluginReturnCallback),
         CAPPluginMethod(name: "abortChat", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "embed", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "rerank", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "rerank", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setTestEndpoints", returnType: CAPPluginReturnPromise)
     ]
 
     private let service = "com.local.chat283.keys"
@@ -208,11 +209,30 @@ public class NativeCorePlugin: CAPPlugin, CAPBridgedPlugin {
         }.resume()
     }
 
+    private func networkEndpoint(_ production: String, key: String) -> String {
+        #if targetEnvironment(simulator)
+        if let override = UserDefaults.standard.string(forKey: key), !override.isEmpty { return override }
+        #endif
+        return production
+    }
+
+    /// Simulator-only deterministic endpoint override for the CI mock server. Not available in device builds.
+    @objc func setTestEndpoints(_ call: CAPPluginCall) {
+        #if targetEnvironment(simulator)
+        if let embed = call.getString("embed") { UserDefaults.standard.set(embed, forKey: "gchatTestEmbedEndpoint") }
+        if let rerank = call.getString("rerank") { UserDefaults.standard.set(rerank, forKey: "gchatTestRerankEndpoint") }
+        call.resolve(["configured": true])
+        #else
+        call.unimplemented("Test endpoints are simulator-only")
+        #endif
+    }
+
     @objc func embed(_ call: CAPPluginCall) {
         let key = readKey("siliconflow")
         guard !key.isEmpty else { call.reject("请先在设置里保存硅基流动 API Key。", "NO_API_KEY"); return }
         guard let texts = call.options["texts"] as? [String], !texts.isEmpty else { call.resolve(["vectors": []]); return }
-        postSiliconFlow("https://api.siliconflow.cn/v1/embeddings", key: key, body: ["model": "Qwen/Qwen3-Embedding-0.6B", "input": texts, "encoding_format": "float"]) { json, error in
+        let endpoint = networkEndpoint("https://api.siliconflow.cn/v1/embeddings", key: "gchatTestEmbedEndpoint")
+        postSiliconFlow(endpoint, key: key, body: ["model": "Qwen/Qwen3-Embedding-0.6B", "input": texts, "encoding_format": "float"]) { json, error in
             if let error = error { call.reject("向量化请求失败：\(error)", "EMBED_FAILED"); return }
             let rows = json?["data"] as? [[String: Any]] ?? []
             let vectors = rows.compactMap { $0["embedding"] as? [Double] }
@@ -227,7 +247,8 @@ public class NativeCorePlugin: CAPPlugin, CAPBridgedPlugin {
         let documents = call.options["documents"] as? [String] ?? []
         let topN = call.getInt("topN") ?? 0
         if documents.isEmpty || topN <= 0 { call.resolve(["results": []]); return }
-        postSiliconFlow("https://api.siliconflow.cn/v1/rerank", key: key, body: ["model": "Qwen/Qwen3-Reranker-0.6B", "query": query, "documents": documents, "top_n": topN, "return_documents": false]) { json, error in
+        let endpoint = networkEndpoint("https://api.siliconflow.cn/v1/rerank", key: "gchatTestRerankEndpoint")
+        postSiliconFlow(endpoint, key: key, body: ["model": "Qwen/Qwen3-Reranker-0.6B", "query": query, "documents": documents, "top_n": topN, "return_documents": false]) { json, error in
             if let error = error { call.reject("重排请求失败：\(error)", "RERANK_FAILED"); return }
             let rows = json?["results"] as? [[String: Any]] ?? []
             let results: [[String: Any]] = rows.compactMap { row in

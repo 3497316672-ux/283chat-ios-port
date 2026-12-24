@@ -21,14 +21,29 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(raw.decode("utf-8"))
         except Exception as exc:
             self.send_error(400, str(exc)); return
+        is_embed = self.path == "/v1/embeddings"
+        is_rerank = self.path == "/v1/rerank"
+        expected_auth = "Bearer ios-selftest-deepseek-key" if not (is_embed or is_rerank) else "Bearer ios-selftest-siliconflow-key"
         request_record = {
             "path": self.path,
-            "authorizationPresent": self.headers.get("Authorization") == "Bearer ios-selftest-deepseek-key",
+            "authorizationPresent": self.headers.get("Authorization") == expected_auth,
             "model": payload.get("model"),
             "stream": payload.get("stream"),
             "messages": payload.get("messages"),
+            "input": payload.get("input"), "documents": payload.get("documents"), "top_n": payload.get("top_n"),
         }
-        (artifact_dir / "mock-last-chat-request.json").write_text(json.dumps(request_record, ensure_ascii=False, indent=2), encoding="utf-8")
+        name = "mock-last-embed-request.json" if is_embed else "mock-last-rerank-request.json" if is_rerank else "mock-last-chat-request.json"
+        (artifact_dir / name).write_text(json.dumps(request_record, ensure_ascii=False, indent=2), encoding="utf-8")
+        if is_embed:
+            if not request_record["authorizationPresent"] or payload.get("model") != "Qwen/Qwen3-Embedding-0.6B" or payload.get("input") != ["alpha", "beta"]:
+                self.send_error(400, "unexpected embed request"); return
+            response = json.dumps({"object": "list", "data": [{"object": "embedding", "index": 0, "embedding": [1.0, 0.0]}, {"object": "embedding", "index": 1, "embedding": [0.0, 1.0]}]}).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(response))); self.end_headers(); self.wfile.write(response); return
+        if is_rerank:
+            if not request_record["authorizationPresent"] or payload.get("model") != "Qwen/Qwen3-Reranker-0.6B" or payload.get("query") != "search" or payload.get("documents") != ["unrelated", "related"] or payload.get("top_n") != 1:
+                self.send_error(400, "unexpected rerank request"); return
+            response = json.dumps({"results": [{"index": 1, "relevance_score": 0.92}]}).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(response))); self.end_headers(); self.wfile.write(response); return
         if self.path != "/v1/chat/completions" or payload.get("stream") is not True:
             self.send_error(400, "unexpected request"); return
         self.send_response(200)

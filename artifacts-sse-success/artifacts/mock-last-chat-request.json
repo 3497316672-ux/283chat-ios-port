@@ -1,0 +1,12 @@
+{
+  "path": "/v1/chat/completions",
+  "authorizationPresent": true,
+  "model": "ios-selftest-model",
+  "stream": true,
+  "messages": [
+    {
+      "content": "ping from ios simulator",
+      "role": "user"
+    }
+  ]
+}
