@@ -19,6 +19,7 @@
 		A283C0DE000000000000000C /* WakeBridgePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A283C0DE000000000000000B /* WakeBridgePlugin.swift */; };
 		A283C0DE000000000000000E /* IOSRuntimeSelfTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A283C0DE000000000000000D /* IOSRuntimeSelfTest.swift */; };
 		A283C0DE0000000000000010 /* WakeBackgroundRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = A283C0DE000000000000000F /* WakeBackgroundRefresh.swift */; };
+		A283C0DE0000000000000012 /* WakeProactiveEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A283C0DE0000000000000011 /* WakeProactiveEngine.swift */; };
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
@@ -40,6 +41,7 @@
 		A283C0DE000000000000000B /* WakeBridgePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeBridgePlugin.swift; sourceTree = "<group>"; };
 		A283C0DE000000000000000D /* IOSRuntimeSelfTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSRuntimeSelfTest.swift; sourceTree = "<group>"; };
 		A283C0DE000000000000000F /* WakeBackgroundRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeBackgroundRefresh.swift; sourceTree = "<group>"; };
+		A283C0DE0000000000000011 /* WakeProactiveEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeProactiveEngine.swift; sourceTree = "<group>"; };
 		504EC30E1FED79650016851F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -89,6 +91,7 @@
 				A283C0DE000000000000000B /* WakeBridgePlugin.swift */,
 				A283C0DE000000000000000D /* IOSRuntimeSelfTest.swift */,
 				A283C0DE000000000000000F /* WakeBackgroundRefresh.swift */,
+				A283C0DE0000000000000011 /* WakeProactiveEngine.swift */,
 				9575E844302683A6004C1ED7 /* App.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -193,6 +196,7 @@
 				A283C0DE000000000000000C /* WakeBridgePlugin.swift in Sources */,
 				A283C0DE000000000000000E /* IOSRuntimeSelfTest.swift in Sources */,
 				A283C0DE0000000000000010 /* WakeBackgroundRefresh.swift in Sources */,
+				A283C0DE0000000000000012 /* WakeProactiveEngine.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

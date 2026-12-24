@@ -102,6 +102,11 @@ jobs:
           assert r["embedResult"]["vectors"] == [[1,0],[0,1]]
           assert len(r["rerankResult"]["results"]) == 1 and r["rerankResult"]["results"][0]["index"] == 1
           assert abs(r["rerankResult"]["results"][0]["score"] - 0.92) < 0.0001
+          assert r["wakePlan"]["generated"] is True
+          assert r["wakeMessage"]["text"] == "呵呵，要不要稍微休息一下？" and r["wakeMessage"]["ja"] == "ふふ、ちょっと休憩しない？"
+          assert r["wakeMessage"]["storylineId"] == "storyline-main"
+          assert r["wakeUnreadAfterGenerate"]["counts"]["mano"] == 1
+          assert r["wakeOutboxAfterAck"]["messages"] == []
           PY
           kill "$MOCK_PID" 2>/dev/null || true
       - name: Upload simulator screenshot and logs

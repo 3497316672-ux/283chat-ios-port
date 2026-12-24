@@ -85,17 +85,38 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func getStatus(_ call: CAPPluginCall) {
         let s = settings()
         let counts = UserDefaults.standard.dictionary(forKey: unreadKey) ?? [:]
-        let waiting = counts.values.reduce(0) { $0 + ((($1 as? NSNumber)?.intValue) ?? 0) }
-        call.resolve(["enabled": s["enabled"] as? Bool ?? false, "settings": s, "waitingCount": 0, "todaySent": 0, "unreadCount": waiting, "backgroundSupported": false, "backgroundRefreshScheduled": WakeBackgroundRefresh.lastScheduleSucceeded, "notificationPermission": "prompt"])
+        let waiting = WakeProactiveEngine.pendingOutbox().count
+        let unread = counts.values.reduce(0) { $0 + ((($1 as? NSNumber)?.intValue) ?? 0) }
+        let today = UserDefaults.standard.string(forKey: "gchatWakeGeneratedDay") == Self.localDay() ? UserDefaults.standard.integer(forKey: "gchatWakeGeneratedCount") : 0
+        call.resolve(["enabled": s["enabled"] as? Bool ?? false, "settings": s, "waitingCount": waiting, "todaySent": today, "unreadCount": unread, "backgroundSupported": true, "backgroundRefreshScheduled": WakeBackgroundRefresh.lastScheduleSucceeded, "notificationPermission": "prompt"])
     }
 
     @objc func ensureDailyPlan(_ call: CAPPluginCall) {
-        call.resolve(["ok": false, "waitingCount": 0, "todaySent": 0, "reason": "ios_background_generation_not_implemented"])
+        Task {
+            let result = await WakeProactiveEngine.runIfDue()
+            DispatchQueue.main.async { call.resolve(result) }
+        }
     }
-    @objc func drainOutbox(_ call: CAPPluginCall) { call.resolve(["messages": []]) }
-    @objc func ackOutbox(_ call: CAPPluginCall) { call.resolve() }
+    private static func localDay() -> String {
+        let f = DateFormatter(); f.calendar = Calendar.current; f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"; return f.string(from: Date())
+    }
+    @objc func drainOutbox(_ call: CAPPluginCall) {
+        let limit = call.getInt("limit") ?? 100
+        call.resolve(["messages": Array(WakeProactiveEngine.pendingOutbox().prefix(max(0, limit)))])
+    }
+    @objc func ackOutbox(_ call: CAPPluginCall) {
+        WakeProactiveEngine.acknowledge(ids: call.options["ids"] as? [String] ?? [])
+        call.resolve()
+    }
     @objc func onUserMessage(_ call: CAPPluginCall) { call.resolve() }
-    @objc func scheduleFromAssistant(_ call: CAPPluginCall) { call.resolve(["scheduled": false, "reason": "ios_background_generation_not_implemented"]) }
+    @objc func scheduleFromAssistant(_ call: CAPPluginCall) {
+        let minutes = (call.options["delayMinutes"] as? NSNumber)?.doubleValue ?? 0
+        UserDefaults.standard.set(Date().addingTimeInterval(max(0, minutes) * 60).timeIntervalSince1970 * 1000, forKey: "gchatWakeNextDueAt")
+        if minutes <= 0 {
+            Task { _ = await WakeProactiveEngine.runIfDue() }
+        }
+        call.resolve(["scheduled": true, "mode": "ios_opportunistic", "delayMinutes": minutes])
+    }
     @objc func refreshContext(_ call: CAPPluginCall) { call.resolve() }
 
     @objc func requestNotificationPermission(_ call: CAPPluginCall) {

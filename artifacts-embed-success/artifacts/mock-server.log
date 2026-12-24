@@ -1,0 +1,4 @@
+MOCK listening on 127.0.0.1:8123
+MOCK 127.0.0.1 "POST /v1/chat/completions HTTP/1.1" 200 -
+MOCK 127.0.0.1 "POST /v1/embeddings HTTP/1.1" 200 -
+MOCK 127.0.0.1 "POST /v1/rerank HTTP/1.1" 200 -

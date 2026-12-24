@@ -43,8 +43,11 @@ enum WakeBackgroundRefresh {
             task.setTaskCompleted(success: true)
             return
         }
-        // The Android AI planner/generator is not yet ported. Do not fabricate messages.
-        defaults.set("maintenance_only_generator_not_ported", forKey: "gchatWakeBGLastResult")
-        task.setTaskCompleted(success: true)
+        task.expirationHandler = { task.setTaskCompleted(success: false) }
+        Task {
+            let result = await WakeProactiveEngine.runIfDue()
+            defaults.set(result["reason"] as? String ?? (result["ok"] as? Bool == true ? "success" : "failed"), forKey: "gchatWakeBGLastResult")
+            task.setTaskCompleted(success: true)
+        }
     }
 }
