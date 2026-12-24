@@ -34,7 +34,8 @@ class Handler(BaseHTTPRequestHandler):
         }
         is_abort = (not is_embed and not is_rerank and payload.get("model") == "ios-selftest-abort")
         is_error = (not is_embed and not is_rerank and payload.get("model") == "ios-selftest-error")
-        name = "mock-last-embed-request.json" if is_embed else "mock-last-rerank-request.json" if is_rerank else "mock-last-abort-request.json" if is_abort else "mock-last-error-request.json" if is_error else "mock-last-chat-request.json"
+        is_wake = (not is_embed and not is_rerank and self.path == "/v1/chat/completions" and payload.get("stream") is not True)
+        name = "mock-last-embed-request.json" if is_embed else "mock-last-rerank-request.json" if is_rerank else "mock-last-abort-request.json" if is_abort else "mock-last-error-request.json" if is_error else "mock-last-wake-request.json" if is_wake else "mock-last-chat-request.json"
         (artifact_dir / name).write_text(json.dumps(request_record, ensure_ascii=False, indent=2), encoding="utf-8")
         if is_embed:
             if not request_record["authorizationPresent"] or payload.get("model") != "Qwen/Qwen3-Embedding-0.6B" or payload.get("input") != ["alpha", "beta"]:
