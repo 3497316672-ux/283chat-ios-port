@@ -11,13 +11,15 @@ let package = Package(
             targets: ["CapApp-SPM"])
     ],
     dependencies: [
-        .package(name: "capacitor-ios", path: "../../../node_modules/@capacitor/ios")
+        .package(name: "capacitor-ios", path: "../../../node_modules/@capacitor/ios"),
+        .package(name: "Gzip", url: "https://github.com/1024jp/GzipSwift.git", exact: "5.2.0")
     ],
     targets: [
         .target(
             name: "CapApp-SPM",
             dependencies: [
-                .product(name: "Capacitor", package: "capacitor-ios")
+                .product(name: "Capacitor", package: "capacitor-ios"),
+                .product(name: "Gzip", package: "Gzip")
             ]
         )
     ]
