@@ -47,7 +47,11 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         UserDefaults.standard.set(incoming, forKey: settingsKey)
         WakeBackgroundRefresh.rescheduleIfEnabled()
         if incoming["enabled"] as? Bool == true {
+            #if targetEnvironment(simulator)
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .provisional]) { _, _ in }
+            #else
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+            #endif
         }
         call.resolve(settings())
     }

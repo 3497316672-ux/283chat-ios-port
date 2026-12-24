@@ -172,9 +172,16 @@ enum WakeProactiveEngine {
         content.title = title; content.body = body; content.sound = .default
         content.userInfo = ["characterId": characterId, "conversationId": conversationId, "messageId": messageId]
         let req = UNNotificationRequest(identifier: "wake-message-\(id)", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 0.5, repeats: false))
-        // Registering a request is allowed before authorization; it is delivered only if/when the user allows alerts.
-        center.add(req, withCompletionHandler: nil)
-        center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        #if targetEnvironment(simulator)
+        // Provisional authorization is silent and does not require a user tap; lets CI verify real queue payloads.
+        let options: UNAuthorizationOptions = [.alert, .sound, .provisional]
+        #else
+        let options: UNAuthorizationOptions = [.alert, .sound]
+        #endif
+        center.requestAuthorization(options: options) { granted, _ in
+            guard granted else { return }
+            center.add(req, withCompletionHandler: nil)
+        }
     }
 
     /// Called by foreground WakeBridge and BGAppRefreshTask. Respects enabled/daily cap/quiet hours/next-due.
