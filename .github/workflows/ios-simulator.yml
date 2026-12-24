@@ -124,6 +124,8 @@ jobs:
           assert r["uiCharacterButtonFound"] is True and r["uiComposerFound"] is True and r["uiSendButtonFound"] is True
           assert r["uiChatReplyFound"] is True and r["uiChatSubtitleFound"] is True and r["uiChatErrorSeen"] is False
           assert r["uiChatSuccess"] is True, "Real UI chat flow failed"
+          assert r["uiSecondChatSuccess"] is True, "Second real UI chat turn failed"
+          assert r["dbOriginalBase64Length"] > 0 and r["dbProbeRoundTrip"] is True and r["dbRestoreExact"] is True, "NativeCore database round-trip failed"
           assert r["wakeQuietPlan"]["generated"] is False and r["wakeQuietPlan"]["reason"] == "quiet_hours"
           assert r["wakePlanSecond"]["generated"] is False and r["wakePlanSecond"]["reason"] == "daily_target_reached"
           assert any(n["id"] == "wake-message-" + r["wakeMessage"]["id"] and n["title"] == "櫻木真乃" and n["body"] == "呵呵，要不要稍微休息一下？" for n in (r["wakeNotificationDiagnostics"]["pending"] + r["wakeNotificationDiagnostics"]["delivered"]))
