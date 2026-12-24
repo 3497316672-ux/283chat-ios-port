@@ -203,4 +203,14 @@ enum WakeProactiveEngine {
         defaults.set(result["reason"] as? String ?? "success", forKey: "gchatWakeBGLastResult")
         return result
     }
+
+    #if targetEnvironment(simulator)
+    /// CI-only: let the next selftest run reach the real engine again without waiting 15 minutes.
+    /// Does not create messages, change settings, clear the outbox, or alter production code paths.
+    static func resetRateStateForSimulatorTest() {
+        defaults.removeObject(forKey: dayKey)
+        defaults.removeObject(forKey: countKey)
+        defaults.removeObject(forKey: dueKey)
+    }
+    #endif
 }

@@ -126,6 +126,10 @@ jobs:
           assert r["uiChatSuccess"] is True, "Real UI chat flow failed"
           assert r["uiSecondChatSuccess"] is True, "Second real UI chat turn failed"
           assert r["dbOriginalBase64Length"] > 0 and r["dbProbeRoundTrip"] is True and r["dbRestoreExact"] is True, "NativeCore database round-trip failed"
+          assert r["uiWakeConversationFound"] is True and r["uiWakePlan"]["generated"] is True, "Actual-conversation Wake generation failed"
+          assert r["uiWakeActualCharacterId"] == "yuika" and r["uiWakeMessage"]["text"] == "呵呵，要不要稍微休息一下？"
+          assert int(r["uiWakeUnreadBeforeReload"]["counts"].get("yuika", 0)) == 1
+          assert any(n["id"] == "wake-message-" + r["uiWakeMessage"]["id"] and n["title"] == "三峰結華" and n["body"] == "呵呵，要不要稍微休息一下？" for n in r["uiWakeNotificationDiagnostics"]["pending"])
           assert r["wakeQuietPlan"]["generated"] is False and r["wakeQuietPlan"]["reason"] == "quiet_hours"
           assert r["wakePlanSecond"]["generated"] is False and r["wakePlanSecond"]["reason"] == "daily_target_reached"
           assert any(n["id"] == "wake-message-" + r["wakeMessage"]["id"] and n["title"] == "櫻木真乃" and n["body"] == "呵呵，要不要稍微休息一下？" for n in (r["wakeNotificationDiagnostics"]["pending"] + r["wakeNotificationDiagnostics"]["delivered"]))
@@ -143,6 +147,8 @@ jobs:
           assert r.get("ok") is True, "UI reload persistence failed"
           assert r["firstUserMessageFound"] is True and r["secondUserMessageFound"] is True
           assert r["replyCount"] >= 2 and r["errorSeen"] is False
+          assert r["wakeReplyFound"] is True and r["wakeReplyCount"] >= 1, "Proactive Wake message did not render in the real conversation after reload"
+          assert r["outboxEmptyAfterMerge"] is True, "React did not acknowledge merged Wake outbox"
           PY
           kill "$MOCK_PID" 2>/dev/null || true
       - name: Upload simulator screenshot and logs

@@ -52,7 +52,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(500); self.send_header("Content-Type", "text/plain"); self.send_header("Content-Length", str(len(response))); self.end_headers(); self.wfile.write(response); return
         if self.path == "/v1/chat/completions" and payload.get("stream") is not True:
             messages = payload.get("messages") or []
-            if not messages or "# iOS主动消息生成" not in str(messages[0].get("content", "")) or "櫻木真乃" not in str(messages[-1].get("content", "")):
+            wake_user = str(messages[-1].get("content", "")) if messages else ""
+            if not messages or "# iOS主动消息生成" not in str(messages[0].get("content", "")) or not any(name in wake_user for name in ("櫻木真乃", "三峰結華")):
                 self.send_error(400, "unexpected wake prompt"); return
             response = json.dumps({"choices": [{"message": {"role": "assistant", "content": "<ja>ふふ、ちょっと休憩しない？</ja><zh>呵呵，要不要稍微休息一下？</zh>"}}]}, ensure_ascii=False).encode("utf-8")
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(response))); self.end_headers(); self.wfile.write(response); return

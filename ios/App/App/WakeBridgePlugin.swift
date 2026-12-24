@@ -30,7 +30,8 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "testNotification", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestIgnoreBatteryOptimizations", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "notificationDiagnostics", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "clearWakeNotifications", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "clearWakeNotifications", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "resetRateStateForSimulatorTest", returnType: CAPPluginReturnPromise)
     ]
     private let settingsKey = "gchatWakeSettings"
     private let unreadKey = "gchatWakeUnread"
@@ -159,6 +160,15 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func requestIgnoreBatteryOptimizations(_ call: CAPPluginCall) { call.resolve(["supported": false]) }
+
+    @objc func resetRateStateForSimulatorTest(_ call: CAPPluginCall) {
+        #if targetEnvironment(simulator)
+        WakeProactiveEngine.resetRateStateForSimulatorTest()
+        call.resolve(["reset": true])
+        #else
+        call.reject("Simulator only", "NOT_SIMULATOR")
+        #endif
+    }
 
     @objc func testNotification(_ call: CAPPluginCall) {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
