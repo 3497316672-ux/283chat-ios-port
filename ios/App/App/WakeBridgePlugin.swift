@@ -43,6 +43,7 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func saveSettings(_ call: CAPPluginCall) {
         guard let incoming = call.options["settings"] as? [String: Any] else { call.reject("设置格式无效", "INVALID_SETTINGS"); return }
         UserDefaults.standard.set(incoming, forKey: settingsKey)
+        WakeBackgroundRefresh.rescheduleIfEnabled()
         if incoming["enabled"] as? Bool == true {
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
         }
@@ -85,7 +86,7 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         let s = settings()
         let counts = UserDefaults.standard.dictionary(forKey: unreadKey) ?? [:]
         let waiting = counts.values.reduce(0) { $0 + ((($1 as? NSNumber)?.intValue) ?? 0) }
-        call.resolve(["enabled": s["enabled"] as? Bool ?? false, "settings": s, "waitingCount": 0, "todaySent": 0, "unreadCount": waiting, "backgroundSupported": false, "notificationPermission": "prompt"])
+        call.resolve(["enabled": s["enabled"] as? Bool ?? false, "settings": s, "waitingCount": 0, "todaySent": 0, "unreadCount": waiting, "backgroundSupported": false, "backgroundRefreshScheduled": WakeBackgroundRefresh.lastScheduleSucceeded, "notificationPermission": "prompt"])
     }
 
     @objc func ensureDailyPlan(_ call: CAPPluginCall) {
