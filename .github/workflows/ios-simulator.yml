@@ -91,8 +91,9 @@ jobs:
           assert r["loreStatus"]["imported"] is False, "Fresh simulator LoreCore state unexpected"
           assert r["loreAfterImport"]["imported"] is True and r["loreAfterImport"]["packageVersion"] == "ios-selftest-v1"
           assert r["loreAfterRemove"]["imported"] is False
-          assert len(r["loreSearch"]) == 2 and r["loreSearch"][0]["id"] == 1
+          assert len(r["loreSearch"]) == 3 and r["loreSearch"][0]["id"] == 1
           assert abs(r["loreSearch"][0]["score"] - 1) < 0.0001 and abs(r["loreSearch"][1]["score"] - 0.8) < 0.0001
+          assert abs(r["loreSearch"][2]["score"] + 1) < 0.0001
           PY
       - name: Upload simulator screenshot and logs
         if: always()
