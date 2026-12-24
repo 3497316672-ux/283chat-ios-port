@@ -21,6 +21,7 @@ This is a GitHub-hosted macOS / iPhone Simulator build workspace for 283Chat 1.3
 
 - **JS-driven runtime bridge probe succeeded** on run `51507932200` (commit `e8f41a5f`): all six custom plugins were present from WKWebView; NativeCore.getConfig/keyStatus, LoreCore.status, WakeBridge settings round-trip/getStatus/unread/drainOutbox, and ReplyNotify.consumeNavigation returned valid results with `ok:true`. Evidence: `artifacts-selftest-success/artifacts/ios-runtime-selftest.json`. The probe is simulator-build only (`IOSTestReporter`), writes through a registered Capacitor plugin, and its JSON is asserted by CI.
 - Build `51508891241` (commit `15146151`): all steps success after adding BGAppRefreshTask scaffolding; JS-driven runtime self-test still passed.
+- **Real LoreCore runtime flow passed** on run `51514385480` (commit `19d3b351`): simulator fixture `.283lore` (gzip SQLite) imported via GzipSwift/system zlib, status `ios-selftest-v1` with 3 chunks, scoped cosine search returned scores 1.0 / 0.8 / -1 in order, then remove reset state; overall probe `ok:true`. Evidence: `artifacts-lore-success/artifacts/ios-runtime-selftest.json`.
 - Build `51390913842` (commit `f86ef42b`): all steps success after adding LoreCore and WakeBridge adapter; screenshot and log downloaded locally under `artifacts-wake-lore/`.
 - Earlier successful runs: `51387443945` (LoreCore, latest 3B.1 assets), `51369823763` (NativeCore embed/rerank), `51366595626` (streaming chat), `51364106992` (first real 3A UI load).
 - Earliest failure `51361063312` showed `NativeCore plugin is not implemented on ios`; fixed by registering the Swift bridge.
@@ -29,7 +30,7 @@ This is a GitHub-hosted macOS / iPhone Simulator build workspace for 283Chat 1.3
 ## Remaining verification / work
 
 1. Runtime plugin presence/config/Wake settings round-trip are now proven on simulator. Real API-key requests still require entering the user's own keys in iOS settings; keys must never be committed.
-2. End-to-end SSE/embed/rerank/Lore actual import/search and notification tap need interactive or mock-server test evidence; compile/status probe alone is not enough.
+2. End-to-end SSE/embed/rerank real API requests and notification tap need interactive or mock-server test evidence; Lore import/search is now proven with a CI fixture (not yet the 43 MB production package).
 3. Full wake background execution (daily plan/generator/dispatch/reconcile/sleep alarm) remains unported.
 4. Real iPhone background/ATS/keychain/Keychain-access and App Store release signing have not been tested.
 
