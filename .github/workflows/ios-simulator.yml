@@ -54,6 +54,9 @@ jobs:
           find build/Build/Products -maxdepth 3 -name '*.app' -print
           test -d "$APP_PATH"
           xcrun simctl install "$UDID" "$APP_PATH"
+          DATA_DIR=$(xcrun simctl get_app_container "$UDID" com.local.chat283 data)
+          mkdir -p "$DATA_DIR/Documents"
+          cp test-fixtures/ios-lore-selftest.283lore "$DATA_DIR/Documents/ios-lore-fixture.283lore"
           launch_ok=0
           for attempt in 1 2 3 4 5 6 7 8; do
             if xcrun simctl launch "$UDID" com.local.chat283 > artifacts/launch.txt 2>&1; then
@@ -70,7 +73,6 @@ jobs:
           xcrun simctl io "$UDID" screenshot artifacts/ios-simulator-launch.png
           xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "App"' --style compact > artifacts/app-log.txt || true
           xcrun simctl listapps "$UDID" > artifacts/installed-apps.txt
-          DATA_DIR=$(xcrun simctl get_app_container "$UDID" com.local.chat283 data)
           for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
             if [ -f "$DATA_DIR/Documents/ios-runtime-selftest.json" ]; then break; fi
             sleep 5
@@ -85,6 +87,10 @@ jobs:
           assert all(r["plugins"].values()), "Required plugin missing from web bridge"
           assert r["wakeSettingsRoundTrip"] is True, "WakeBridge settings persistence failed"
           assert r["loreStatus"]["imported"] is False, "Fresh simulator LoreCore state unexpected"
+          assert r["loreAfterImport"]["imported"] is True and r["loreAfterImport"]["packageVersion"] == "ios-selftest-v1"
+          assert r["loreAfterRemove"]["imported"] is False
+          assert len(r["loreSearch"]) == 2 and r["loreSearch"][0]["id"] == 1
+          assert abs(r["loreSearch"][0]["score"] - 1) < 0.0001 and abs(r["loreSearch"][1]["score"] - 0.8) < 0.0001
           PY
       - name: Upload simulator screenshot and logs
         if: always()

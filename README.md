@@ -15,11 +15,12 @@ This is a GitHub-hosted macOS / iPhone Simulator build workspace for 283Chat 1.3
 - `BackupFile`: UIDocumentPicker import/export of `.283backup` JSON.
 - `MemoryFile`: UIDocumentPicker import/export of `.283mem`.
 - `LoreCore`: `.283lore` picker, gzip decode, SQLite package validation/import, status/remove, character/global scoped cosine search over stored float32 vectors. Returned fields match the Web search/rerank contract.
-- `WakeBridge`: persisted settings/context/outbox/unread API, notification permission and test notification. **Android-style AI proactive generation while backgrounded, daily plans, alarm scheduling and real outbox production are not implemented.** The adapter reports `backgroundSupported:false` and returns an empty/no-plan status instead of fabricating messages.
+- `WakeBridge`: persisted settings/context/outbox/unread API, notification permission and test notification. **Android-style AI proactive generation while backgrounded, daily plans and real outbox production are not implemented.** The adapter reports `backgroundSupported:false` and returns an empty/no-plan status instead of fabricating messages. iOS background refresh scaffolding is registered (`com.local.chat283.wake.refresh`, BGAppRefreshTask, Info.plist permitted identifier + fetch mode): enabled Wake schedules an opportunistic refresh at least ~15 minutes out, disabled Wake cancels it, and expiry resubmits; the handler performs maintenance/rescheduling only and records its result, no fake character message.
 
 ## Evidence and status
 
 - **JS-driven runtime bridge probe succeeded** on run `51507932200` (commit `e8f41a5f`): all six custom plugins were present from WKWebView; NativeCore.getConfig/keyStatus, LoreCore.status, WakeBridge settings round-trip/getStatus/unread/drainOutbox, and ReplyNotify.consumeNavigation returned valid results with `ok:true`. Evidence: `artifacts-selftest-success/artifacts/ios-runtime-selftest.json`. The probe is simulator-build only (`IOSTestReporter`), writes through a registered Capacitor plugin, and its JSON is asserted by CI.
+- Build `51508891241` (commit `15146151`): all steps success after adding BGAppRefreshTask scaffolding; JS-driven runtime self-test still passed.
 - Build `51390913842` (commit `f86ef42b`): all steps success after adding LoreCore and WakeBridge adapter; screenshot and log downloaded locally under `artifacts-wake-lore/`.
 - Earlier successful runs: `51387443945` (LoreCore, latest 3B.1 assets), `51369823763` (NativeCore embed/rerank), `51366595626` (streaming chat), `51364106992` (first real 3A UI load).
 - Earliest failure `51361063312` showed `NativeCore plugin is not implemented on ios`; fixed by registering the Swift bridge.
