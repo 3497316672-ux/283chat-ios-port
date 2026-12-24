@@ -130,6 +130,20 @@ jobs:
           assert r["wakePlanSecond"]["generated"] is False and r["wakePlanSecond"]["reason"] == "daily_target_reached"
           assert any(n["id"] == "wake-message-" + r["wakeMessage"]["id"] and n["title"] == "櫻木真乃" and n["body"] == "呵呵，要不要稍微休息一下？" for n in (r["wakeNotificationDiagnostics"]["pending"] + r["wakeNotificationDiagnostics"]["delivered"]))
           PY
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24; do
+            if [ -f "$DATA_DIR/Documents/ios-ui-reload-selftest.json" ]; then break; fi
+            sleep 5
+          done
+          if [ ! -f "$DATA_DIR/Documents/ios-ui-reload-selftest.json" ]; then echo "UI reload persistence result missing"; exit 1; fi
+          cp "$DATA_DIR/Documents/ios-ui-reload-selftest.json" artifacts/ios-ui-reload-selftest.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open("artifacts/ios-ui-reload-selftest.json",encoding="utf-8"))
+          print(json.dumps(r,ensure_ascii=False))
+          assert r.get("ok") is True, "UI reload persistence failed"
+          assert r["firstUserMessageFound"] is True and r["secondUserMessageFound"] is True
+          assert r["replyCount"] >= 2 and r["errorSeen"] is False
+          PY
           kill "$MOCK_PID" 2>/dev/null || true
       - name: Upload simulator screenshot and logs
         if: always()
