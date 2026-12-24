@@ -9,6 +9,9 @@ class NativeBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(MemoryFilePlugin())
         bridge?.registerPluginInstance(LoreCorePlugin())
         bridge?.registerPluginInstance(WakeBridgePlugin())
+        #if targetEnvironment(simulator)
+        bridge?.registerPluginInstance(IOSTestReporterPlugin())
+        #endif
     }
 }
 
