@@ -104,6 +104,7 @@ jobs:
           assert r["keychainSaveRoundTrip"] is True and r["keychainAfterClear"] is False
           assert r["abortCancelled"] is True and r["abortHasDeltaBefore"] is True
           assert r["abortEventsAfter"] == r["abortEventsBefore"]
+          assert r["errorEventOk"] is True and len(r["errorEvents"]) == 1 and "HTTP 500" in r["errorEvents"][0]["message"]
           assert r["chatDoneSeen"] is True and "もしもし、テストです。" in r["chatDelta"] and "声は届いていますか？" in r["chatDelta"]
           assert r["embedResult"]["vectors"] == [[1,0],[0,1]]
           assert len(r["rerankResult"]["results"]) == 1 and r["rerankResult"]["results"][0]["index"] == 1

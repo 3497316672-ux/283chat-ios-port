@@ -33,7 +33,8 @@ class Handler(BaseHTTPRequestHandler):
             "input": payload.get("input"), "documents": payload.get("documents"), "top_n": payload.get("top_n"),
         }
         is_abort = (not is_embed and not is_rerank and payload.get("model") == "ios-selftest-abort")
-        name = "mock-last-embed-request.json" if is_embed else "mock-last-rerank-request.json" if is_rerank else "mock-last-abort-request.json" if is_abort else "mock-last-chat-request.json"
+        is_error = (not is_embed and not is_rerank and payload.get("model") == "ios-selftest-error")
+        name = "mock-last-embed-request.json" if is_embed else "mock-last-rerank-request.json" if is_rerank else "mock-last-abort-request.json" if is_abort else "mock-last-error-request.json" if is_error else "mock-last-chat-request.json"
         (artifact_dir / name).write_text(json.dumps(request_record, ensure_ascii=False, indent=2), encoding="utf-8")
         if is_embed:
             if not request_record["authorizationPresent"] or payload.get("model") != "Qwen/Qwen3-Embedding-0.6B" or payload.get("input") != ["alpha", "beta"]:
@@ -45,6 +46,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_error(400, "unexpected rerank request"); return
             response = json.dumps({"results": [{"index": 1, "relevance_score": 0.92}]}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(response))); self.end_headers(); self.wfile.write(response); return
+        if is_error:
+            response = b"mock upstream failure detail"
+            self.send_response(500); self.send_header("Content-Type", "text/plain"); self.send_header("Content-Length", str(len(response))); self.end_headers(); self.wfile.write(response); return
         if self.path == "/v1/chat/completions" and payload.get("stream") is not True:
             messages = payload.get("messages") or []
             if not messages or "# iOS主动消息生成" not in str(messages[0].get("content", "")) or "櫻木真乃" not in str(messages[-1].get("content", "")):
