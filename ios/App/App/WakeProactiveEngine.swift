@@ -161,20 +161,21 @@ enum WakeProactiveEngine {
             defaults.set(generatedToday() + 1, forKey: countKey)
             let interval = (defaults.dictionary(forKey: "gchatWakeSettings")?["intervalMinutes"] as? NSNumber)?.doubleValue ?? 360
             defaults.set(Date().addingTimeInterval(max(interval, 15) * 60).timeIntervalSince1970 * 1000, forKey: dueKey)
-            await scheduleNotification(id: id, title: snapshot["characterName"] as? String ?? "283Chat", body: pair.zh, characterId: cid, conversationId: conv, messageId: id)
+            scheduleNotification(id: id, title: snapshot["characterName"] as? String ?? "283Chat", body: pair.zh, characterId: cid, conversationId: conv, messageId: id)
             return ["ok": true, "messageId": id, "ja": pair.ja, "zh": pair.zh]
         } catch { return ["ok": false, "reason": "NETWORK_\(error.localizedDescription)"] }
     }
 
-    private static func scheduleNotification(id: String, title: String, body: String, characterId: String, conversationId: String, messageId: String) async {
+    private static func scheduleNotification(id: String, title: String, body: String, characterId: String, conversationId: String, messageId: String) {
         let center = UNUserNotificationCenter.current()
-        let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
-        guard granted else { return }
         let content = UNMutableNotificationContent()
         content.title = title; content.body = body; content.sound = .default
         content.userInfo = ["characterId": characterId, "conversationId": conversationId, "messageId": messageId]
         let req = UNNotificationRequest(identifier: "wake-message-\(id)", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 0.5, repeats: false))
-        try? await center.add(req)
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            guard granted else { return }
+            center.add(req, withCompletionHandler: nil)
+        }
     }
 
     /// Called by foreground WakeBridge and BGAppRefreshTask. Respects enabled/daily cap/quiet hours/next-due.
