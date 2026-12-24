@@ -98,6 +98,8 @@ jobs:
           assert abs(r["loreSearch"][0]["score"] - 1) < 0.0001 and abs(r["loreSearch"][1]["score"] - 0.8) < 0.0001
           assert abs(r["loreSearch"][2]["score"] + 1) < 0.0001
           assert r["keychainSaveRoundTrip"] is True and r["keychainAfterClear"] is False
+          assert r["abortCancelled"] is True and r["abortHasDeltaBefore"] is True
+          assert r["abortEventsAfter"] == r["abortEventsBefore"]
           assert r["chatDoneSeen"] is True and "もしもし、テストです。" in r["chatDelta"] and "声は届いていますか？" in r["chatDelta"]
           assert r["embedResult"]["vectors"] == [[1,0],[0,1]]
           assert len(r["rerankResult"]["results"]) == 1 and r["rerankResult"]["results"][0]["index"] == 1

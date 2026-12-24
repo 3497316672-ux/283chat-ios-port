@@ -32,7 +32,8 @@ class Handler(BaseHTTPRequestHandler):
             "messages": payload.get("messages"),
             "input": payload.get("input"), "documents": payload.get("documents"), "top_n": payload.get("top_n"),
         }
-        name = "mock-last-embed-request.json" if is_embed else "mock-last-rerank-request.json" if is_rerank else "mock-last-chat-request.json"
+        is_abort = (not is_embed and not is_rerank and payload.get("model") == "ios-selftest-abort")
+        name = "mock-last-embed-request.json" if is_embed else "mock-last-rerank-request.json" if is_rerank else "mock-last-abort-request.json" if is_abort else "mock-last-chat-request.json"
         (artifact_dir / name).write_text(json.dumps(request_record, ensure_ascii=False, indent=2), encoding="utf-8")
         if is_embed:
             if not request_record["authorizationPresent"] or payload.get("model") != "Qwen/Qwen3-Embedding-0.6B" or payload.get("input") != ["alpha", "beta"]:
@@ -57,14 +58,15 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Connection", "close")
         self.end_headers()
-        for part in parts:
+        stream_parts = ["<ja>ひとつめ。</ja><zh>第一段。</zh>"] + [f"<ja>あと{i}。</ja><zh>后续{i}。</zh>" for i in range(1, 12)] if is_abort else parts
+        for part in stream_parts:
             event = {"id": "chatcmpl-ios-selftest", "object": "chat.completion.chunk", "choices": [{"index": 0, "delta": {"content": part}, "finish_reason": None}]}
             try:
                 self.wfile.write(("data: " + json.dumps(event, ensure_ascii=False) + "\n\n").encode("utf-8"))
                 self.wfile.flush()
             except (BrokenPipeError, ConnectionResetError):
                 return
-            time.sleep(0.12)
+            time.sleep(0.35 if is_abort else 0.12)
         try:
             self.wfile.write(b"data: [DONE]\n\n"); self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError):
