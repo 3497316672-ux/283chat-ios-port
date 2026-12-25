@@ -23,12 +23,11 @@ public class ReplyNotifyPlugin: CAPPlugin, CAPBridgedPlugin, UNUserNotificationC
 
     public func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
         let info = response.notification.request.content.userInfo
-        let normalized = Dictionary(uniqueKeysWithValues: info.map { (String(describing: $0.key), $0.value) })
-        storePendingNavigation(from: normalized)
+        storePendingNavigation(from: info)
         completionHandler()
     }
 
-    private func storePendingNavigation(from info: [String: Any]) {
+    private func storePendingNavigation(from info: [AnyHashable: Any]) {
         if let characterId = info["characterId"] as? String, let conversationId = info["conversationId"] as? String, !characterId.isEmpty, !conversationId.isEmpty {
             UserDefaults.standard.set(["characterId": characterId, "conversationId": conversationId, "messageId": info["messageId"] as? String ?? ""], forKey: "gchatPendingNavigation")
         }
