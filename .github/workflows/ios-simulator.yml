@@ -125,6 +125,7 @@ jobs:
           assert r["uiChatReplyFound"] is True and r["uiChatSubtitleFound"] is True and r["uiChatErrorSeen"] is False
           assert r["uiChatSuccess"] is True, "Real UI chat flow failed"
           assert r["uiSecondChatSuccess"] is True, "Second real UI chat turn failed"
+          assert r["uiRomanceForceFlowPassed"] is True, "Real UI romance force-enable / second confirmation / red switch flow failed"
           assert r["dbOriginalBase64Length"] > 0 and r["dbProbeRoundTrip"] is True and r["dbRestoreExact"] is True, "NativeCore database round-trip failed"
           assert r["uiWakeConversationFound"] is True and r["uiWakePlan"]["generated"] is True, "Actual-conversation Wake generation failed"
           assert r["badWakeRejected"] is True, "Native Swift bilingual language guard did not reject Chinese-in-ja model output"
