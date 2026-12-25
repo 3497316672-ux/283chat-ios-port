@@ -21,7 +21,7 @@ public class IOSTestReporterPlugin: CAPPlugin, CAPBridgedPlugin {
             let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             try FileManager.default.createDirectory(at: docs, withIntermediateDirectories: true)
             let name = call.getString("name") ?? "ios-runtime-selftest.json"
-            guard ["ios-runtime-selftest.json", "ios-ui-reload-selftest.json"].contains(name) else {
+            guard ["ios-runtime-selftest.json", "ios-ui-reload-selftest.json", "ios-real-api-selftest.json"].contains(name) else {
                 call.reject("Unsupported report name", "INVALID_NAME")
                 return
             }

@@ -1,0 +1,102 @@
+name: iOS real API acceptance
+
+on:
+  workflow_dispatch:
+
+jobs:
+  real-api:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Install Capacitor dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Extract synced Web assets
+        run: |
+          mkdir -p www artifacts
+          cat www-1.3.2.3B.2.1.tar.gz.part* > /tmp/real-api-www.tar.gz
+          tar -xzf /tmp/real-api-www.tar.gz -C www
+      - name: Inject real API mode from repository secrets
+        env:
+          IOS_DEEPSEEK_KEY: ${{ secrets.IOS_DEEPSEEK_KEY }}
+          IOS_SILICONFLOW_KEY: ${{ secrets.IOS_SILICONFLOW_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          assert os.environ.get("IOS_DEEPSEEK_KEY"), "IOS_DEEPSEEK_KEY secret missing"
+          assert os.environ.get("IOS_SILICONFLOW_KEY"), "IOS_SILICONFLOW_KEY secret missing"
+          payload={"enabled":True,"deepseek":os.environ["IOS_DEEPSEEK_KEY"],"siliconflow":os.environ["IOS_SILICONFLOW_KEY"]}
+          with open("www/real-api-mode.json","w",encoding="utf-8") as f: json.dump(payload,f)
+          PY
+          rm -f www/iostest.js
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("www/index.html"); s=p.read_text(encoding="utf-8")
+          anchor='    <script type="module" crossorigin src="./assets/index-CYt2rvrg.js"></script>'
+          assert s.count(anchor)==1
+          s=s.replace(anchor,'    <script defer src="./iosrealapitest.js"></script>\n'+anchor,1)
+          p.write_text(s,encoding="utf-8")
+          PY
+      - name: Sync web assets into iOS project and remove staging key file
+        run: |
+          node node_modules/@capacitor/cli/bin/capacitor sync ios
+          rm -f www/real-api-mode.json
+      - name: Patch generated SPM manifest
+        run: python3 ios/ci/patch_spm_gzip.py
+      - name: Build iPhone Simulator app
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build build 2>&1 | tee xcodebuild.log
+      - name: Launch and collect real API report
+        run: |
+          set -euo pipefail
+          UDID=$(python3 - <<'PY'
+          import json,subprocess
+          data=json.loads(subprocess.check_output(['xcrun','simctl','list','devices','available','-j']))
+          for runtime,devices in data['devices'].items():
+              for d in devices:
+                  if d.get('isAvailable') and d['name'].startswith('iPhone'):
+                      print(d['udid']); raise SystemExit
+          raise SystemExit('No available iPhone simulator')
+          PY
+          )
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          APP_PATH=build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl install "$UDID" "$APP_PATH"
+          DATA_DIR=$(xcrun simctl get_app_container "$UDID" com.local.chat283 data)
+          xcrun simctl launch "$UDID" com.local.chat283 | tee artifacts/launch.txt
+          for attempt in $(seq 1 48); do
+            if [ -f "$DATA_DIR/Documents/ios-real-api-selftest.json" ]; then break; fi
+            sleep 5
+          done
+          test -f "$DATA_DIR/Documents/ios-real-api-selftest.json"
+          cp "$DATA_DIR/Documents/ios-real-api-selftest.json" artifacts/ios-real-api-selftest.json
+          xcrun simctl io "$UDID" screenshot artifacts/ios-real-api.png
+          xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "App"' --style compact > artifacts/app-log.txt || true
+          python3 - <<'PY'
+          import json
+          r=json.load(open("artifacts/ios-real-api-selftest.json",encoding="utf-8"))
+          print(json.dumps(r,ensure_ascii=False))
+          assert r.get("ok") is True, "Real iOS API acceptance failed"
+          assert r["keysSaved"]["deepseek"] is True and r["keysSaved"]["siliconflow"] is True
+          assert r["keysAfterClear"]["deepseek"] is False and r["keysAfterClear"]["siliconflow"] is False
+          assert r["chatDone"] is True and r["chatNonEmpty"] is True and not r.get("chatError")
+          assert r["embedDims"] == [1024,1024] and r["embedFinite"] is True
+          assert r["rerankRelevantFirst"] is True
+          assert r["wakeGenerated"] is True and r["wakeBilingual"] is True and r["wakeJapaneseKana"] is True
+          PY
+      - name: Upload safe real API results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-real-api-artifacts
+          path: |
+            artifacts
+            xcodebuild.log
+          if-no-files-found: warn
