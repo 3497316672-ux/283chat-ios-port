@@ -149,6 +149,8 @@ jobs:
           assert r["replyCount"] >= 2 and r["errorSeen"] is False
           assert r["wakeReplyFound"] is True and r["wakeReplyCount"] >= 1, "Proactive Wake message did not render in the real conversation after reload"
           assert r["outboxEmptyAfterMerge"] is True, "React did not acknowledge merged Wake outbox"
+          assert r["navigatedByPendingNotification"] is True, "Pending notification did not route to the target conversation"
+          assert r["navigatedCharacter"] == "yuika" and r["navigatedConversation"] == r["expectedConversation"]
           PY
           kill "$MOCK_PID" 2>/dev/null || true
       - name: Upload simulator screenshot and logs

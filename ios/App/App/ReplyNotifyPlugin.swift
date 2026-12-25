@@ -8,7 +8,8 @@ public class ReplyNotifyPlugin: CAPPlugin, CAPBridgedPlugin, UNUserNotificationC
     public let jsName = "ReplyNotify"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "notifyReply", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "consumeNavigation", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "consumeNavigation", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "simulateNotificationNavigationForTest", returnType: CAPPluginReturnPromise)
     ]
 
     override public func load() {
@@ -22,10 +23,25 @@ public class ReplyNotifyPlugin: CAPPlugin, CAPBridgedPlugin, UNUserNotificationC
 
     public func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
         let info = response.notification.request.content.userInfo
+        let normalized = Dictionary(uniqueKeysWithValues: info.map { (String(describing: $0.key), $0.value) })
+        storePendingNavigation(from: normalized)
+        completionHandler()
+    }
+
+    private func storePendingNavigation(from info: [String: Any]) {
         if let characterId = info["characterId"] as? String, let conversationId = info["conversationId"] as? String, !characterId.isEmpty, !conversationId.isEmpty {
             UserDefaults.standard.set(["characterId": characterId, "conversationId": conversationId, "messageId": info["messageId"] as? String ?? ""], forKey: "gchatPendingNavigation")
         }
-        completionHandler()
+    }
+
+    @objc func simulateNotificationNavigationForTest(_ call: CAPPluginCall) {
+        #if targetEnvironment(simulator)
+        // CI-only: feeds the same pending-navigation storage used by the real UNUserNotificationCenter delegate above.
+        storePendingNavigation(from: call.options)
+        call.resolve(["stored": UserDefaults.standard.dictionary(forKey: "gchatPendingNavigation") != nil])
+        #else
+        call.reject("Simulator only", "NOT_SIMULATOR")
+        #endif
     }
 
     @objc func notifyReply(_ call: CAPPluginCall) {
