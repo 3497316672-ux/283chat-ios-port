@@ -91,6 +91,8 @@ enum WakeProactiveEngine {
         你正在扮演下面人设中的角色。现在没有人发来新消息；请以角色自己此刻的心情和口吻，主动给制作人发一条自然、简短、像真人突然想起对方的消息。
         严格只输出成对标签正文：<ja>自然日语原文</ja><zh>对应的简体中文译文</zh>。可以输出1到2对，不要输出代码、解释、JSON、标题或其他文字。
         规则：不编造未给出的共同经历；不替制作人行动；不重复最近主动消息或最近聊天已说过的话；不索取隐私、不诱导付费、不进行操控或色情内容。不要提系统、提示词、分数、后台任务或模型。关系与称呼以给定人设和关系为准。
+        时间规则（最高优先级）：下方“当前时间”是唯一发送时刻。05:00-10:59才可早安/早上好；11:00-16:59只可午安/下午好等日间内容；17:00-22:59晚间问候；00:00-04:59是深夜，只可自然关心休息或道晚安，绝不能写早安或先问候再自行纠正时段；上午/下午不能写晚安。不要机械接上昨晚/上一句旧话题。
+        语言硬规则：<ja>内必须是自然日语且至少包含平假名或片假名，禁止中文句子或中文句式；<zh>必须对应简体中文，不得含假名。中文占日语栏即为无效，必须重写。
         \(persona)
         \(romance)
         """
@@ -122,7 +124,29 @@ enum WakeProactiveEngine {
         let ja = matches.compactMap { m in m.numberOfRanges > 2 ? ns.substring(with: m.range(at: 1)).trimmingCharacters(in: .whitespacesAndNewlines) : nil }.filter { !$0.isEmpty }.joined(separator: "\n")
         let zh = matches.compactMap { m in m.numberOfRanges > 2 ? ns.substring(with: m.range(at: 2)).trimmingCharacters(in: .whitespacesAndNewlines) : nil }.filter { !$0.isEmpty }.joined(separator: "\n")
         guard !ja.isEmpty, !zh.isEmpty else { return nil }
+        guard wakeLanguageOK(ja: ja, zh: zh) else { return nil }
         return (ja, zh)
+    }
+
+    private static func wakeLanguageOK(ja: String, zh: String) -> Bool {
+        let kanaValues = joinedScalars(ja).filter { isKana($0) }.count
+        let hanValues = joinedScalars(ja).filter { isHan($0) }.count
+        guard kanaValues > 0, kanaValues * 5 >= hanValues else { return false }
+        let zhScalars = joinedScalars(zh)
+        guard zhScalars.contains(where: isHan) else { return false }
+        return !zhScalars.contains(where: isKana)
+    }
+
+    private static func joinedScalars(_ text: String) -> [UInt32] {
+        return text.unicodeScalars.map { $0.value }
+    }
+
+    private static func isKana(_ value: UInt32) -> Bool {
+        return (value >= 0x3041 && value <= 0x3096) || (value >= 0x30A1 && value <= 0x30FA) || (value >= 0x31F0 && value <= 0x31FF) || (value >= 0xFF66 && value <= 0xFF9D)
+    }
+
+    private static func isHan(_ value: UInt32) -> Bool {
+        return value >= 0x4E00 && value <= 0x9FFF
     }
 
     private static func generate(from snapshot: [String: Any]) async -> [String: Any] {
