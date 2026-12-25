@@ -56,7 +56,7 @@ class Handler(BaseHTTPRequestHandler):
             if not messages or "# iOS主动消息生成" not in str(messages[0].get("content", "")) or not any(name in wake_user for name in ("櫻木真乃", "三峰結華")):
                 self.send_error(400, "unexpected wake prompt"); return
             wake_content = "<ja>ふふ、ちょっと休憩しない？</ja><zh>呵呵，要不要稍微休息一下？</zh>"
-            if payload.get("model") == "ios-selftest-bad-language":
+            if "__IOS_BAD_LANGUAGE_TEST__" in json.dumps(payload, ensure_ascii=False):
                 wake_content = "<ja>制作人，今天也辛苦了，早点休息吧。</ja><zh>制作人，今天也辛苦了，早点休息吧。</zh>"
             response = json.dumps({"choices": [{"message": {"role": "assistant", "content": wake_content}}]}, ensure_ascii=False).encode("utf-8")
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(response))); self.end_headers(); self.wfile.write(response); return
