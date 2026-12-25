@@ -90,6 +90,8 @@ jobs:
           assert r["embedDims"] == [1024,1024] and r["embedFinite"] is True
           assert r["rerankRelevantFirst"] is True
           assert r["wakeGenerated"] is True and r["wakeBilingual"] is True and r["wakeJapaneseKana"] is True
+          assert r["runtimeReady"] is True and r["judgeRuntimeRetryPassed"] is True and r["judgeRuntimeFallbackPassed"] is True, "iOS runtime judge retry/fallback failed"
+          assert r["autoOnlyGeometryPassed"] is True, "iOS assistant-only first message geometry failed"
           PY
       - name: Upload safe real API results
         if: always()
