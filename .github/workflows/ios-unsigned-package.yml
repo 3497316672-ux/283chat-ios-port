@@ -37,14 +37,14 @@ jobs:
           rm -rf output
           mkdir -p output/Payload
           cp -R "$APP_PATH" output/Payload/App.app
-          (cd output && zip -qry ../283Chat-1.3.2.3C.2-unsigned.ipa Payload)
+          (cd output && zip -qry ../283Chat-1.3.2.3C.3-unsigned.ipa Payload)
           file "$APP_PATH/App" | tee artifacts/binary-architecture.txt
           lipo -info "$APP_PATH/App" | tee -a artifacts/binary-architecture.txt
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist" | tee artifacts/bundle-info.txt
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist" | tee -a artifacts/bundle-info.txt
           /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Info.plist" | tee -a artifacts/bundle-info.txt
           codesign -dv "$APP_PATH" 2>&1 | tee artifacts/signing-status.txt || true
-          unzip -l 283Chat-1.3.2.3C.2-unsigned.ipa | tee artifacts/ipa-contents.txt
+          unzip -l 283Chat-1.3.2.3C.3-unsigned.ipa | tee artifacts/ipa-contents.txt
           cat > artifacts/README-unsigned.txt <<'EOF'
           This is an UNSIGNED iOS device IPA built for arm64.
           It normally cannot be installed on an iPhone until signed with an Apple ID/development certificate and provisioning profile.
@@ -52,14 +52,14 @@ jobs:
           Free personal signing typically expires after 7 days.
           SHA-256 is in ingest-sha256.txt.
           EOF
-          shasum -a 256 283Chat-1.3.2.3C.2-unsigned.ipa | tee artifacts/ingest-sha256.txt
-          test -s 283Chat-1.3.2.3C.2-unsigned.ipa
+          shasum -a 256 283Chat-1.3.2.3C.3-unsigned.ipa | tee artifacts/ingest-sha256.txt
+          test -s 283Chat-1.3.2.3C.3-unsigned.ipa
       - name: Upload unsigned IPA and metadata
         uses: actions/upload-artifact@v4
         with:
-          name: 283Chat-3C.2-unsigned-ipa
+          name: 283Chat-3C.3-unsigned-ipa
           path: |
-            283Chat-1.3.2.3C.2-unsigned.ipa
+            283Chat-1.3.2.3C.3-unsigned.ipa
             artifacts
             xcodebuild.log
           if-no-files-found: error
