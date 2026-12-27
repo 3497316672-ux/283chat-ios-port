@@ -37,6 +37,24 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     private let unreadKey = "gchatWakeUnread"
     private let activeConversationKey = "gchatWakeActiveConversation"
 
+    override public func load() {
+        super.load()
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.environment["WAKE_LIFECYCLE_SELFTEST"] == "1" {
+            let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            try? FileManager.default.createDirectory(at: docs, withIntermediateDirectories: true)
+            // Separate sentinel: proves the simulator-only hook was entered even if the async test crashes.
+            try? Data("started\n".utf8).write(to: docs.appendingPathComponent("ios-wake-lifecycle-started.txt"), options: .atomic)
+            Task {
+                let report = await WakeProactiveEngine.runLifecycleSelfTest()
+                if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
+                    try? data.write(to: docs.appendingPathComponent("ios-wake-lifecycle-selftest.json"), options: .atomic)
+                }
+            }
+        }
+        #endif
+    }
+
     private func settings() -> [String: Any] {
         return UserDefaults.standard.dictionary(forKey: settingsKey) ?? ["enabled": false]
     }
