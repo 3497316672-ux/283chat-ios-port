@@ -65,7 +65,7 @@ enum WakeProactiveEngine {
             guard let expires = intValue(message["expiresAt"]), expires > 0, expires <= now else { continue }
             messages[index]["deliveryState"] = "expired_unsent"
             messages[index]["expiredAt"] = now
-            messages[index]["finalSentAt"] = NSNull()
+            messages[index].removeValue(forKey: "finalSentAt")
             expiredIds.append(message["id"] as? String ?? "")
             let characterId = message["characterId"] as? String ?? ""
             expiredCharacters[characterId, default: 0] += 1
