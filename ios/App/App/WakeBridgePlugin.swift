@@ -109,7 +109,7 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     }
     @objc func drainOutbox(_ call: CAPPluginCall) {
         let limit = call.getInt("limit") ?? 100
-        call.resolve(["messages": Array(WakeProactiveEngine.pendingOutbox().prefix(max(0, limit)))])
+        call.resolve(["messages": WakeProactiveEngine.drainForDelivery(limit: max(0, limit))])
     }
     @objc func ackOutbox(_ call: CAPPluginCall) {
         WakeProactiveEngine.acknowledge(ids: call.options["ids"] as? [String] ?? [])

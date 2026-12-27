@@ -12,14 +12,141 @@ enum WakeProactiveEngine {
     private static let countKey = "gchatWakeGeneratedCount"
     private static let dueKey = "gchatWakeNextDueAt"
     private static let runningKey = "gchatWakeGenerationRunning"
+    private static let deliveryTTLMs = 5 * 60 * 1000
+    private static let retryDelayMs = 60 * 1000
+    private static let claimTTLMs = 5 * 60 * 1000
 
-    static func pendingOutbox() -> [[String: Any]] {
+    private static func rawOutbox() -> [[String: Any]] {
         return defaults.array(forKey: outboxKey) as? [[String: Any]] ?? []
     }
 
+    private static func nowMs() -> Int {
+        return Int(Date().timeIntervalSince1970 * 1000)
+    }
+
+    private static func intValue(_ value: Any?) -> Int? {
+        return (value as? NSNumber)?.intValue
+    }
+
+    private static func deliveryState(_ message: [String: Any]) -> String {
+        return message["deliveryState"] as? String ?? "legacy"
+    }
+
+    private static func isActiveOutboxRow(_ message: [String: Any]) -> Bool {
+        let state = deliveryState(message)
+        return state == "legacy" || state == "pending_delivery" || state == "claimed_delivery" || state == "delivered"
+    }
+
+    /// Counts only rows whose notification/ack has actually been confirmed.
+    private static func generatedToday() -> Int {
+        return defaults.string(forKey: dayKey) == dayString() ? defaults.integer(forKey: countKey) : 0
+    }
+
+    /// Pending and claimed rows keep their reservation without consuming sent quota.
+    private static func reservedToday() -> Int {
+        let today = dayString()
+        return rawOutbox().filter { message in
+            let state = deliveryState(message)
+            guard state == "pending_delivery" || state == "claimed_delivery" else { return false }
+            return (message["quotaDay"] as? String ?? today) == today
+        }.count
+    }
+
+    /// A staged row that was never delivered must not consume quota or a real sending slot.
+    private static func expireStaleDeliveries(now: Int = WakeProactiveEngine.nowMs()) -> Int {
+        var messages = rawOutbox()
+        var changed = false
+        var expiredIds: [String] = []
+        var expiredCharacters: [String: Int] = [:]
+        for index in messages.indices {
+            let message = messages[index]
+            let state = deliveryState(message)
+            guard state == "pending_delivery" || state == "claimed_delivery" else { continue }
+            guard let expires = intValue(message["expiresAt"]), expires > 0, expires <= now else { continue }
+            messages[index]["deliveryState"] = "expired_unsent"
+            messages[index]["expiredAt"] = now
+            messages[index]["finalSentAt"] = NSNull()
+            expiredIds.append(message["id"] as? String ?? "")
+            let characterId = message["characterId"] as? String ?? ""
+            expiredCharacters[characterId, default: 0] += 1
+            changed = true
+        }
+        guard changed else { return 0 }
+        defaults.set(messages, forKey: outboxKey)
+        if !expiredIds.isEmpty {
+            let identifiers = expiredIds.filter { !$0.isEmpty }.map { "wake-message-\($0)" }
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: identifiers)
+        }
+        var counts = defaults.dictionary(forKey: unreadKey) ?? [:]
+        for (characterId, amount) in expiredCharacters {
+            let old = (counts[characterId] as? NSNumber)?.intValue ?? 0
+            counts[characterId] = max(0, old - amount)
+        }
+        defaults.set(counts, forKey: unreadKey)
+        defaults.set(now + retryDelayMs, forKey: dueKey)
+        return expiredIds.count
+    }
+
+    /// Passive view used by status/unread code. It never claims delivery or assigns a final time.
+    static func pendingOutbox() -> [[String: Any]] {
+        _ = expireStaleDeliveries()
+        return rawOutbox().filter(isActiveOutboxRow)
+    }
+
+    /// Called only by the JS drain bridge. Staged rows are atomically claimed and receive a stable final time.
+    static func drainForDelivery(limit: Int = 100) -> [[String: Any]] {
+        let now = nowMs()
+        _ = expireStaleDeliveries(now: now)
+        var messages = rawOutbox()
+        var claimed = 0
+        for index in messages.indices where claimed < max(0, limit) {
+            guard deliveryState(messages[index]) == "pending_delivery" else { continue }
+            let finalAt = now + claimed
+            messages[index]["deliveryState"] = "claimed_delivery"
+            messages[index]["createdAt"] = finalAt
+            messages[index]["finalSentAt"] = finalAt
+            messages[index]["expiresAt"] = now + claimTTLMs
+            claimed += 1
+        }
+        if claimed > 0 { defaults.set(messages, forKey: outboxKey) }
+        return messages.filter(isActiveOutboxRow).prefix(max(0, limit)).map { $0 }
+    }
+
+    /// Confirmed delivery. Pending rows (JS ack or UN add success via the other caller) receive the final timestamp here.
+    @discardableResult
+    private static func commitDelivery(id: String, at: Int) -> Bool {
+        var messages = rawOutbox()
+        guard let index = messages.firstIndex(where: { ($0["id"] as? String) == id }) else { return false }
+        let state = deliveryState(messages[index])
+        guard state == "pending_delivery" || state == "claimed_delivery" else { return false }
+        let stagedAt = intValue(messages[index]["createdAt"]) ?? at
+        let finalAt = state == "claimed_delivery" && stagedAt > 0 ? stagedAt : at
+        messages[index]["deliveryState"] = "delivered"
+        messages[index]["finalSentAt"] = finalAt
+        messages[index]["createdAt"] = finalAt
+        messages[index]["deliveredAt"] = finalAt
+        defaults.set(messages, forKey: outboxKey)
+        let day = dayString(Date(timeIntervalSince1970: Double(finalAt) / 1000))
+        let oldCount = defaults.string(forKey: dayKey) == day ? defaults.integer(forKey: countKey) : 0
+        defaults.set(day, forKey: dayKey)
+        defaults.set(oldCount + 1, forKey: countKey)
+        let interval = (defaults.dictionary(forKey: "gchatWakeSettings")?["intervalMinutes"] as? NSNumber)?.doubleValue ?? 360
+        defaults.set(finalAt + Int(max(interval, 15) * 60 * 1000), forKey: dueKey)
+        return true
+    }
+
     static func acknowledge(ids: [String]) {
+        let now = nowMs()
+        _ = expireStaleDeliveries(now: now)
+        for id in ids {
+            guard let message = rawOutbox().first(where: { ($0["id"] as? String) == id }) else { continue }
+            let state = deliveryState(message)
+            if state == "pending_delivery" || state == "claimed_delivery" {
+                _ = commitDelivery(id: id, at: now)
+            }
+        }
         let keep = Set(ids)
-        let remaining = pendingOutbox().filter { !keep.contains($0["id"] as? String ?? "") }
+        let remaining = rawOutbox().filter { !keep.contains($0["id"] as? String ?? "") }
         defaults.set(remaining, forKey: outboxKey)
     }
 
@@ -29,10 +156,6 @@ enum WakeProactiveEngine {
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd"
         return f.string(from: date)
-    }
-
-    private static func generatedToday() -> Int {
-        return defaults.string(forKey: dayKey) == dayString() ? defaults.integer(forKey: countKey) : 0
     }
 
     private static func quietNow(_ settings: [String: Any]) -> Bool {
@@ -172,22 +295,33 @@ enum WakeProactiveEngine {
             let cid = snapshot["characterId"] as? String ?? ""
             let conv = snapshot["conversationId"] as? String ?? ""
             guard !cid.isEmpty, !conv.isEmpty else { return ["ok": false, "reason": "MISSING_CONTEXT_IDS"] }
-            let id = "wake-" + UUID().uuidString.lowercased()
-            let nowMs = Int(Date().timeIntervalSince1970 * 1000)
-            var msg: [String: Any] = ["id": id, "characterId": cid, "conversationId": conv, "createdAt": nowMs, "text": pair.zh, "ja": pair.ja, "zh": pair.zh]
-            if let storyline = snapshot["storylineId"] as? String { msg["storylineId"] = storyline }
-            var outbox = pendingOutbox(); outbox.append(msg); defaults.set(outbox, forKey: outboxKey)
-            var counts = defaults.dictionary(forKey: unreadKey) ?? [:]
-            let old = (counts[cid] as? NSNumber)?.intValue ?? 0
-            counts[cid] = old + 1
-            defaults.set(counts, forKey: unreadKey)
-            defaults.set(dayString(), forKey: dayKey)
-            defaults.set(generatedToday() + 1, forKey: countKey)
-            let interval = (defaults.dictionary(forKey: "gchatWakeSettings")?["intervalMinutes"] as? NSNumber)?.doubleValue ?? 360
-            defaults.set(Date().addingTimeInterval(max(interval, 15) * 60).timeIntervalSince1970 * 1000, forKey: dueKey)
-            scheduleNotification(id: id, title: snapshot["characterName"] as? String ?? "283Chat", body: pair.zh, characterId: cid, conversationId: conv, messageId: id)
-            return ["ok": true, "messageId": id, "ja": pair.ja, "zh": pair.zh]
+            return stageGeneratedMessage(snapshot: snapshot, characterId: cid, conversationId: conv, ja: pair.ja, zh: pair.zh, nowMs: Int(Date().timeIntervalSince1970 * 1000))
         } catch { return ["ok": false, "reason": "NETWORK_\(error.localizedDescription)"] }
+    }
+
+    /// Stage only: reserves unread/quota and requests delivery. It does not count the message as sent.
+    private static func stageGeneratedMessage(snapshot: [String: Any], characterId cid: String, conversationId conv: String, ja: String, zh: String, nowMs: Int, deliverNotification: Bool = true) -> [String: Any] {
+        let id = "wake-" + UUID().uuidString.lowercased()
+        var msg: [String: Any] = [
+            "id": id, "characterId": cid, "conversationId": conv, "createdAt": nowMs,
+            "generatedAt": nowMs, "deliveryState": "pending_delivery",
+            "expiresAt": nowMs + deliveryTTLMs, "quotaDay": dayString(),
+            "text": zh, "ja": ja, "zh": zh
+        ]
+        if let storyline = snapshot["storylineId"] as? String { msg["storylineId"] = storyline }
+        var outbox = rawOutbox(); outbox.append(msg); defaults.set(outbox, forKey: outboxKey)
+        var counts = defaults.dictionary(forKey: unreadKey) ?? [:]
+        let old = (counts[cid] as? NSNumber)?.intValue ?? 0
+        counts[cid] = old + 1
+        defaults.set(counts, forKey: unreadKey)
+        // Sent count/day quota is intentionally NOT incremented here. commitDelivery does that
+        // only after UNUserNotificationCenter.add succeeds or the foreground JS merge acknowledges.
+        let interval = (defaults.dictionary(forKey: "gchatWakeSettings")?["intervalMinutes"] as? NSNumber)?.doubleValue ?? 360
+        defaults.set(nowMs + Int(max(interval, 15) * 60 * 1000), forKey: dueKey)
+        if deliverNotification {
+            scheduleNotification(id: id, title: snapshot["characterName"] as? String ?? "283Chat", body: zh, characterId: cid, conversationId: conv, messageId: id)
+        }
+        return ["ok": true, "messageId": id, "ja": ja, "zh": zh]
     }
 
     private static func scheduleNotification(id: String, title: String, body: String, characterId: String, conversationId: String, messageId: String) {
@@ -204,19 +338,24 @@ enum WakeProactiveEngine {
         #endif
         center.requestAuthorization(options: options) { granted, _ in
             guard granted else { return }
-            center.add(req, withCompletionHandler: nil)
+            center.add(req) { error in
+                guard error == nil else { return }
+                _ = commitDelivery(id: id, at: nowMs())
+            }
         }
     }
 
     /// Called by foreground WakeBridge and BGAppRefreshTask. Respects enabled/daily cap/quiet hours/next-due.
     static func runIfDue() async -> [String: Any] {
+        _ = expireStaleDeliveries()
         let settings = defaults.dictionary(forKey: "gchatWakeSettings") ?? [:]
         guard settings["enabled"] as? Bool == true else { return ["ok": true, "generated": false, "reason": "disabled"] }
         if quietNow(settings) { return ["ok": true, "generated": false, "reason": "quiet_hours"] }
         let target = (settings["scheduledDailyTarget"] as? NSNumber)?.intValue ?? 2
         let hardCap = (settings["globalDailyHardCap"] as? NSNumber)?.intValue ?? 3
         let allowed = max(0, min(target, hardCap))
-        if generatedToday() >= allowed { return ["ok": true, "generated": false, "reason": "daily_target_reached"] }
+        // delivered + still-pending reservations share the same daily target/hard cap.
+        if generatedToday() + reservedToday() >= allowed { return ["ok": true, "generated": false, "reason": "daily_target_reached"] }
         if let due = defaults.object(forKey: dueKey) as? NSNumber, due.doubleValue > Date().timeIntervalSince1970 * 1000 { return ["ok": true, "generated": false, "reason": "not_due"] }
         guard let snapshot = defaults.dictionary(forKey: "gchatWakeContextSnapshot"), snapshot["characterId"] as? String != nil else { return ["ok": false, "generated": false, "reason": "NO_CONTEXT_SNAPSHOT"] }
         if defaults.bool(forKey: runningKey) { return ["ok": true, "generated": false, "reason": "already_running"] }
@@ -235,6 +374,84 @@ enum WakeProactiveEngine {
         defaults.removeObject(forKey: dayKey)
         defaults.removeObject(forKey: countKey)
         defaults.removeObject(forKey: dueKey)
+    }
+
+    /// Deterministic simulator regression for pending -> claim -> ack/commit, expiry/requeue and legacy rows.
+    static func runLifecycleSelfTest() async -> [String: Any] {
+        defaults.removeObject(forKey: outboxKey)
+        defaults.removeObject(forKey: unreadKey)
+        defaults.removeObject(forKey: dayKey)
+        defaults.removeObject(forKey: countKey)
+        defaults.removeObject(forKey: dueKey)
+        let cid = "selftest-wake"
+        let conv = "selftest-conv"
+        let snapshot: [String: Any] = ["characterId": cid, "conversationId": conv, "characterName": "测试角色", "storylineId": "storyline-main"]
+        let base = nowMs()
+        let a = stageGeneratedMessage(snapshot: snapshot, characterId: cid, conversationId: conv, ja: "最終交付テストだよ。", zh: "最终交付测试。", nowMs: base, deliverNotification: false)
+        let idA = a["messageId"] as? String ?? ""
+        let rawA = rawOutbox().first(where: { ($0["id"] as? String) == idA })
+        let pendingCreated = idA.isEmpty == false && deliveryState(rawA ?? [:]) == "pending_delivery" && intValue(rawA?["createdAt"]) == base
+        let pendingNotCounted = generatedToday() == 0 && reservedToday() == 1
+        let unreadAfterStage = (defaults.dictionary(forKey: unreadKey)?[cid] as? NSNumber)?.intValue == 1
+        let drained = drainForDelivery(limit: 10)
+        let claimed = drained.first(where: { ($0["id"] as? String) == idA })
+        let claimAt = intValue(claimed?["createdAt"]) ?? -1
+        let claimedStable = claimAt > 0 && deliveryState(claimed ?? [:]) == "claimed_delivery" && generatedToday() == 0 && reservedToday() == 1
+        acknowledge(ids: [idA])
+        let ackCommitted = generatedToday() == 1 && reservedToday() == 0 && rawOutbox().isEmpty && (intValue(defaults.object(forKey: dueKey)) ?? 0) == claimAt + 360 * 60 * 1000
+
+        let baseB = nowMs() + 1000
+        let b = stageGeneratedMessage(snapshot: snapshot, characterId: cid, conversationId: conv, ja: "お知らせを確認してね。", zh: "请查看通知。", nowMs: baseB, deliverNotification: false)
+        let idB = b["messageId"] as? String ?? ""
+        let actualB = baseB + 250
+        let firstCommit = commitDelivery(id: idB, at: actualB)
+        let duplicateCommit = commitDelivery(id: idB, at: actualB + 100)
+        let rawB = rawOutbox().first(where: { ($0["id"] as? String) == idB })
+        let notificationCommit = firstCommit && duplicateCommit == false && generatedToday() == 2 && reservedToday() == 0 && deliveryState(rawB ?? [:]) == "delivered" && intValue(rawB?["createdAt"]) == actualB && intValue(rawB?["finalSentAt"]) == actualB
+        acknowledge(ids: [idB])
+        let deliveredAckNoDoubleCount = generatedToday() == 2 && rawOutbox().isEmpty
+
+        let baseC = nowMs() + 2000
+        let c = stageGeneratedMessage(snapshot: snapshot, characterId: cid, conversationId: conv, ja: "期限切れは送らないで。", zh: "过期消息不要发送。", nowMs: baseC, deliverNotification: false)
+        let idC = c["messageId"] as? String ?? ""
+        let unreadBeforeExpiry = (defaults.dictionary(forKey: unreadKey)?[cid] as? NSNumber)?.intValue ?? -1
+        let sentBeforeExpiry = generatedToday()
+        var raw = rawOutbox()
+        if let index = raw.firstIndex(where: { ($0["id"] as? String) == idC }) {
+            raw[index]["expiresAt"] = baseC - 1
+            defaults.set(raw, forKey: outboxKey)
+        }
+        let expiredCount = expireStaleDeliveries(now: baseC)
+        let rawC = rawOutbox().first(where: { ($0["id"] as? String) == idC })
+        let unreadAfterExpiry = (defaults.dictionary(forKey: unreadKey)?[cid] as? NSNumber)?.intValue ?? -2
+        let expiryReleased = expiredCount == 1 && deliveryState(rawC ?? [:]) == "expired_unsent" && generatedToday() == sentBeforeExpiry && reservedToday() == 0 && unreadAfterExpiry == unreadBeforeExpiry - 1
+        let retryScheduled = (intValue(defaults.object(forKey: dueKey)) ?? 0) == baseC + retryDelayMs
+        let expiredNotDrained = drainForDelivery(limit: 10).contains(where: { ($0["id"] as? String) == idC }) == false
+
+        raw = rawOutbox()
+        let legacyId = "selftest-legacy"
+        let legacyAt = baseC - 5000
+        raw.append(["id": legacyId, "characterId": cid, "conversationId": conv, "createdAt": legacyAt, "text": "旧版已发送测试", "ja": "旧版テストです", "zh": "旧版已发送测试"])
+        defaults.set(raw, forKey: outboxKey)
+        let legacyDrained = drainForDelivery(limit: 10).first(where: { ($0["id"] as? String) == legacyId })
+        let sentBeforeLegacyAck = generatedToday()
+        acknowledge(ids: [legacyId])
+        let legacyCompatible = intValue(legacyDrained?["createdAt"]) == legacyAt && generatedToday() == sentBeforeLegacyAck && rawOutbox().contains(where: { ($0["id"] as? String) == legacyId }) == false
+
+        let checks: [String: Bool] = [
+            "pendingCreated": pendingCreated, "pendingNotCounted": pendingNotCounted, "unreadAfterStage": unreadAfterStage,
+            "claimedStable": claimedStable, "ackCommitted": ackCommitted, "notificationCommit": notificationCommit,
+            "deliveredAckNoDoubleCount": deliveredAckNoDoubleCount, "expiryReleased": expiryReleased,
+            "retryScheduled": retryScheduled, "expiredNotDrained": expiredNotDrained, "legacyCompatible": legacyCompatible
+        ]
+        let passed = checks.values.allSatisfy { $0 }
+        defaults.removeObject(forKey: outboxKey)
+        defaults.removeObject(forKey: unreadKey)
+        defaults.removeObject(forKey: dayKey)
+        defaults.removeObject(forKey: countKey)
+        defaults.removeObject(forKey: dueKey)
+        var report: [String: Any] = ["ok": passed, "checks": checks, "claimAt": claimAt, "notificationFinalAt": actualB, "expiryRetryAt": baseC + retryDelayMs]
+        return report
     }
     #endif
 }

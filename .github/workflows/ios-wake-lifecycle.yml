@@ -1,0 +1,74 @@
+name: iOS Wake final-delivery self-test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  wake-lifecycle:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Install Capacitor iOS project dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Extract base Web assets for the simulator shell
+        run: |
+          mkdir -p www artifacts
+          cat www-1.3.2.3B.2.1.tar.gz.part* > /tmp/wake-www.tar.gz
+          tar -xzf /tmp/wake-www.tar.gz -C www
+      - name: Sync web assets into iOS project
+        run: node node_modules/@capacitor/cli/bin/capacitor sync ios
+      - name: Patch generated SPM manifest
+        run: python3 ios/ci/patch_spm_gzip.py
+      - name: Build iPhone Simulator app
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build build 2>&1 | tee xcodebuild.log
+      - name: Run deterministic Wake final-delivery self-test
+        run: |
+          set -euo pipefail
+          UDID=$(python3 - <<'PY'
+          import json,subprocess
+          data=json.loads(subprocess.check_output(['xcrun','simctl','list','devices','available','-j']))
+          for runtime,devices in data['devices'].items():
+              for d in devices:
+                  if d.get('isAvailable') and d['name'].startswith('iPhone'):
+                      print(d['udid']); raise SystemExit
+          raise SystemExit('No available iPhone simulator')
+          PY
+          )
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          APP_PATH=build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl install "$UDID" "$APP_PATH"
+          DATA_DIR=$(xcrun simctl get_app_container "$UDID" com.local.chat283 data)
+          SIMCTL_CHILD_WAKE_LIFECYCLE_SELFTEST=1 xcrun simctl launch "$UDID" com.local.chat283 | tee artifacts/launch.txt
+          for attempt in $(seq 1 48); do
+            if [ -f "$DATA_DIR/Documents/ios-wake-lifecycle-selftest.json" ]; then break; fi
+            sleep 5
+          done
+          test -f "$DATA_DIR/Documents/ios-wake-lifecycle-selftest.json"
+          cp "$DATA_DIR/Documents/ios-wake-lifecycle-selftest.json" artifacts/ios-wake-lifecycle-selftest.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open("artifacts/ios-wake-lifecycle-selftest.json",encoding="utf-8"))
+          print(json.dumps(r,ensure_ascii=False))
+          assert r.get("ok") is True, r
+          assert all(r["checks"].values()), r
+          assert r["claimAt"] > 0 and r["notificationFinalAt"] > r["claimAt"] and r["expiryRetryAt"] > 0
+          PY
+          xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "App"' --style compact > artifacts/app-log.txt || true
+      - name: Upload Wake lifecycle self-test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-wake-lifecycle-artifacts
+          path: |
+            artifacts
+            xcodebuild.log
+          if-no-files-found: warn
