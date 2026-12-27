@@ -47,7 +47,10 @@ jobs:
           APP_PATH=build/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl install "$UDID" "$APP_PATH"
           DATA_DIR=$(xcrun simctl get_app_container "$UDID" com.local.chat283 data)
-          SIMCTL_CHILD_WAKE_LIFECYCLE_SELFTEST=1 xcrun simctl launch "$UDID" com.local.chat283 | tee artifacts/launch.txt
+          SIMCTL_CHILD_WAKE_LIFECYCLE_SELFTEST=1 xcrun simctl launch "$UDID" com.local.chat283 --wake-lifecycle-selftest | tee artifacts/launch.txt
+          sleep 8
+          cp "$DATA_DIR/Documents/ios-wake-lifecycle-started.txt" artifacts/ios-wake-lifecycle-started.txt 2>/dev/null || true
+          xcrun simctl spawn "$UDID" log show --last 1m --predicate 'process == "App"' --style compact > artifacts/app-log-startup.txt || true
           for attempt in $(seq 1 48); do
             if [ -f "$DATA_DIR/Documents/ios-wake-lifecycle-selftest.json" ]; then break; fi
             sleep 5

@@ -40,7 +40,7 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     override public func load() {
         super.load()
         #if targetEnvironment(simulator)
-        if ProcessInfo.processInfo.environment["WAKE_LIFECYCLE_SELFTEST"] == "1" {
+        if ProcessInfo.processInfo.environment["WAKE_LIFECYCLE_SELFTEST"] == "1" || ProcessInfo.processInfo.arguments.contains("--wake-lifecycle-selftest") {
             let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             try? FileManager.default.createDirectory(at: docs, withIntermediateDirectories: true)
             // Separate sentinel: proves the simulator-only hook was entered even if the async test crashes.
