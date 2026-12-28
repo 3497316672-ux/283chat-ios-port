@@ -1,0 +1,69 @@
+name: iOS 3D unsigned device IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  package-unsigned-arm64-ipa:
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Install Capacitor iOS project dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Extract final 3D web assets including runtime diagnostics
+        run: |
+          mkdir -p www
+          tar -xzf www-1.3.2.3D.tar.gz -C www
+      - name: Sync web assets into iOS project
+        run: node node_modules/@capacitor/cli/bin/capacitor sync ios
+      - name: Restore GzipSwift decoding dependency after sync
+        run: python3 ios/ci/patch_spm_gzip.py
+      - name: Build unsigned arm64 device app
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' build 2>&1 | tee xcodebuild.log
+      - name: Package Payload IPA and metadata
+        run: |
+          set -euo pipefail
+          APP=build/Build/Products/Release-iphoneos/App.app
+          test -d "$APP"
+          rm -rf Payload artifacts unzipped
+          mkdir -p Payload artifacts unzipped
+          cp -R "$APP" Payload/App.app
+          zip -qry artifacts/283Chat-3D-ios-unsigned.ipa Payload
+          /usr/libexec/PlistBuddy -c 'Print:CFBundleIdentifier' "$APP/Info.plist" > artifacts/BUNDLE_ID.txt
+          /usr/libexec/PlistBuddy -c 'Print:CFBundleShortVersionString' "$APP/Info.plist" > artifacts/MARKETING_VERSION.txt
+          /usr/libexec/PlistBuddy -c 'Print:CFBundleVersion' "$APP/Info.plist" > artifacts/BUILD_NUMBER.txt
+          lipo -info "$APP/App" > artifacts/ARCHITECTURES.txt
+          if codesign -dv "$APP" > artifacts/CODESIGN.txt 2>&1; then echo "signed=yes" >> artifacts/CODESIGN.txt; else echo "signed=no" >> artifacts/CODESIGN.txt; fi
+          shasum -a 256 artifacts/283Chat-3D-ios-unsigned.ipa | awk '{print $1}' > artifacts/SHA256.txt
+          {
+            echo '283Chat 1.3.2.3D iOS unsigned device IPA'
+            echo 'This is an UNSIGNED iOS device IPA built for arm64.'
+            echo 'It normally cannot be installed on an iPhone until signed with an Apple ID/development certificate and provisioning profile.'
+            echo 'Use Xcode signing, or a sideloading tool such as Sideloadly/AltStore with your own Apple ID.'
+            echo 'Free personal signing typically expires after 7 days.'
+            echo 'SHA-256 is in SHA256.txt.'
+            echo "commit=$GITHUB_SHA"
+          } > artifacts/README.txt
+          unzip -q artifacts/283Chat-3D-ios-unsigned.ipa -d unzipped
+          test -f unzipped/Payload/App.app/Info.plist
+          test -f unzipped/Payload/App.app/App
+          grep -q 'arm64' artifacts/ARCHITECTURES.txt
+          test "$(cat artifacts/MARKETING_VERSION.txt)" = '1.3.2.3D'
+          test "$(cat artifacts/BUILD_NUMBER.txt)" = '77'
+          test "$(cat artifacts/BUNDLE_ID.txt)" = 'com.local.chat283'
+          ls -lh artifacts
+          cat artifacts/README.txt artifacts/ARCHITECTURES.txt artifacts/MARKETING_VERSION.txt artifacts/BUILD_NUMBER.txt artifacts/SHA256.txt
+      - name: Upload unsigned iOS package and verification metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: 283Chat-3D-ios-unsigned-device-package
+          path: artifacts/
+          if-no-files-found: error
