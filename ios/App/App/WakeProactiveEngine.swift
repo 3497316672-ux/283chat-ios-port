@@ -72,6 +72,7 @@ enum WakeProactiveEngine {
             changed = true
         }
         guard changed else { return 0 }
+        RuntimeLog.append("wake.expire_unsent", "count=\(expiredIds.count)")
         defaults.set(messages, forKey: outboxKey)
         if !expiredIds.isEmpty {
             let identifiers = expiredIds.filter { !$0.isEmpty }.map { "wake-message-\($0)" }
@@ -109,6 +110,7 @@ enum WakeProactiveEngine {
             claimed += 1
         }
         if claimed > 0 { defaults.set(messages, forKey: outboxKey) }
+        if claimed > 0 { RuntimeLog.append("wake.claim_delivery", "claimed=\(claimed) limit=\(limit)") }
         return messages.filter(isActiveOutboxRow).prefix(max(0, limit)).map { $0 }
     }
 
@@ -130,6 +132,7 @@ enum WakeProactiveEngine {
         let oldCount = defaults.string(forKey: dayKey) == day ? defaults.integer(forKey: countKey) : 0
         defaults.set(day, forKey: dayKey)
         defaults.set(oldCount + 1, forKey: countKey)
+        RuntimeLog.append("wake.delivery_committed", "finalAt=\(finalAt) previousState=\(state)")
         let interval = (defaults.dictionary(forKey: "gchatWakeSettings")?["intervalMinutes"] as? NSNumber)?.doubleValue ?? 360
         defaults.set(finalAt + Int(max(interval, 15) * 60 * 1000), forKey: dueKey)
         return true
@@ -148,6 +151,7 @@ enum WakeProactiveEngine {
         let keep = Set(ids)
         let remaining = rawOutbox().filter { !keep.contains($0["id"] as? String ?? "") }
         defaults.set(remaining, forKey: outboxKey)
+        RuntimeLog.append("wake.acknowledged", "ids=\(ids.count) remaining=\(remaining.count)")
     }
 
     private static func dayString(_ date: Date = Date()) -> String {
@@ -321,6 +325,7 @@ enum WakeProactiveEngine {
         if deliverNotification {
             scheduleNotification(id: id, title: snapshot["characterName"] as? String ?? "283Chat", body: zh, characterId: cid, conversationId: conv, messageId: id)
         }
+        RuntimeLog.append("wake.generated_pending", "character=\(cid) notification=\(deliverNotification)")
         return ["ok": true, "messageId": id, "ja": ja, "zh": zh]
     }
 
@@ -347,6 +352,7 @@ enum WakeProactiveEngine {
 
     /// Called by foreground WakeBridge and BGAppRefreshTask. Respects enabled/daily cap/quiet hours/next-due.
     static func runIfDue() async -> [String: Any] {
+        RuntimeLog.append("wake.run_if_due.begin")
         _ = expireStaleDeliveries()
         let settings = defaults.dictionary(forKey: "gchatWakeSettings") ?? [:]
         guard settings["enabled"] as? Bool == true else { return ["ok": true, "generated": false, "reason": "disabled"] }
@@ -454,4 +460,51 @@ enum WakeProactiveEngine {
         return report
     }
     #endif
+}
+
+/// Persistent metadata-only runtime log for background diagnostics.
+final class RuntimeLog {
+    private static let queue = DispatchQueue(label: "com.local.chat283.runtime-log")
+    private static let maxBytes = 512 * 1024
+
+    static var fileURL: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
+        let dir = base.appendingPathComponent("283Chat", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("runtime-log.ndjson")
+    }
+
+    static func redact(_ input: String) -> String {
+        var text = input.replacingOccurrences(of: "\\bsk-[A-Za-z0-9_-]{10,}\\b", with: "sk-***", options: .regularExpression)
+        text = text.replacingOccurrences(of: "(?i)Bearer\\s+[A-Za-z0-9._~+/=-]+", with: "Bearer ***", options: .regularExpression)
+        text = text.replacingOccurrences(of: "(?i)(api[-_]?key|access[-_]?token|refresh[-_]?token|secret|password|authorization)(\\s*[\\\"']?\\s*[:=]\\s*[\\\"']?)[^\\s\\\"',}]+", with: "$1$2***", options: .regularExpression)
+        text = text.replacingOccurrences(of: "(https?://[^?\\s\\\"']+)\\?[^\\s\\\"']+", with: "$1?***", options: .regularExpression)
+        text = text.replacingOccurrences(of: "\\b[A-Za-z0-9_-]{32,}\\b", with: "[redacted-long-token]", options: .regularExpression)
+        return text
+    }
+
+    static func append(_ event: String, _ detail: String = "") {
+        let safeEvent = redact(event).replacingOccurrences(of: "\\s+", with: "_", options: .regularExpression)
+        let safeDetail = String(redact(detail).replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).prefix(1800))
+        let stamp = ISO8601DateFormatter().string(from: Date())
+        queue.async {
+            let row: [String: Any] = ["ts": stamp, "level": "info", "source": "ios-native", "event": safeEvent, "detail": safeDetail]
+            guard let data = try? JSONSerialization.data(withJSONObject: row, options: [.sortedKeys]), let line = String(data: data, encoding: .utf8) else { return }
+            let url = fileURL
+            var existing = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+            if existing.utf8.count > maxBytes {
+                let tail = String(existing.suffix(192 * 1024))
+                existing = tail.split(separator: "\n", omittingEmptySubsequences: true).dropFirst().joined(separator: "\n") + "\n"
+            }
+            existing += line + "\n"
+            try? existing.data(using: .utf8)?.write(to: url, options: .atomic)
+        }
+    }
+
+    static func read() -> String { queue.sync { (try? String(contentsOf: fileURL, encoding: .utf8)) ?? "" } }
+
+    static func clear() {
+        queue.sync { try? FileManager.default.removeItem(at: fileURL) }
+        append("runtime.log_cleared")
+    }
 }

@@ -31,7 +31,9 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "requestIgnoreBatteryOptimizations", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "notificationDiagnostics", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "clearWakeNotifications", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "resetRateStateForSimulatorTest", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "resetRateStateForSimulatorTest", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getRuntimeLog", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clearRuntimeLog", returnType: CAPPluginReturnPromise)
     ]
     private let settingsKey = "gchatWakeSettings"
     private let unreadKey = "gchatWakeUnread"
@@ -39,6 +41,7 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
 
     override public func load() {
         super.load()
+        RuntimeLog.append("bridge.load", "ios runtime bridge ready")
         #if targetEnvironment(simulator)
         if ProcessInfo.processInfo.environment["WAKE_LIFECYCLE_SELFTEST"] == "1" || ProcessInfo.processInfo.arguments.contains("--wake-lifecycle-selftest") {
             let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -62,6 +65,7 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func getSettings(_ call: CAPPluginCall) { call.resolve(settings()) }
 
     @objc func saveSettings(_ call: CAPPluginCall) {
+        RuntimeLog.append("wake.settings_saved")
         guard let incoming = call.options["settings"] as? [String: Any] else { call.reject("设置格式无效", "INVALID_SETTINGS"); return }
         UserDefaults.standard.set(incoming, forKey: settingsKey)
         WakeBackgroundRefresh.rescheduleIfEnabled()
@@ -119,6 +123,7 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func ensureDailyPlan(_ call: CAPPluginCall) {
         Task {
             let result = await WakeProactiveEngine.runIfDue()
+            RuntimeLog.append("wake.ensure_daily_plan", "generated=\(result["generated"] as? Bool ?? false) reason=\(result["reason"] as? String ?? "success")")
             DispatchQueue.main.async { call.resolve(result) }
         }
     }
@@ -127,10 +132,14 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     }
     @objc func drainOutbox(_ call: CAPPluginCall) {
         let limit = call.getInt("limit") ?? 100
-        call.resolve(["messages": WakeProactiveEngine.drainForDelivery(limit: max(0, limit))])
+        let messages = WakeProactiveEngine.drainForDelivery(limit: max(0, limit))
+        RuntimeLog.append("wake.drain_outbox", "limit=\(limit) returned=\(messages.count)")
+        call.resolve(["messages": messages])
     }
     @objc func ackOutbox(_ call: CAPPluginCall) {
-        WakeProactiveEngine.acknowledge(ids: call.options["ids"] as? [String] ?? [])
+        let ids = call.options["ids"] as? [String] ?? []
+        WakeProactiveEngine.acknowledge(ids: ids)
+        RuntimeLog.append("wake.ack_outbox", "count=\(ids.count)")
         call.resolve()
     }
     @objc func onUserMessage(_ call: CAPPluginCall) { call.resolve() }
@@ -178,6 +187,16 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func requestIgnoreBatteryOptimizations(_ call: CAPPluginCall) { call.resolve(["supported": false]) }
+
+    @objc func getRuntimeLog(_ call: CAPPluginCall) {
+        let text = RuntimeLog.read()
+        call.resolve(["ok": true, "text": text, "size": text.utf8.count, "source": "ios-native"])
+    }
+
+    @objc func clearRuntimeLog(_ call: CAPPluginCall) {
+        RuntimeLog.clear()
+        call.resolve(["ok": true])
+    }
 
     @objc func resetRateStateForSimulatorTest(_ call: CAPPluginCall) {
         #if targetEnvironment(simulator)
