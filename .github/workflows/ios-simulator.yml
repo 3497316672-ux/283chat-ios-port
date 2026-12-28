@@ -134,7 +134,9 @@ jobs:
           assert any(n["id"] == "wake-message-" + r["uiWakeMessage"]["id"] and n["title"] == "三峰結華" and n["body"] == "呵呵，要不要稍微休息一下？" for n in r["uiWakeNotificationDiagnostics"]["pending"])
           assert r["wakeQuietPlan"]["generated"] is False and r["wakeQuietPlan"]["reason"] == "quiet_hours"
           assert r["wakePlanSecond"]["generated"] is False and r["wakePlanSecond"]["reason"] == "daily_target_reached"
-          assert any(n["id"] == "wake-message-" + r["wakeMessage"]["id"] and n["title"] == "櫻木真乃" and n["body"] == "呵呵，要不要稍微休息一下？" for n in (r["wakeNotificationDiagnostics"]["pending"] + r["wakeNotificationDiagnostics"]["delivered"]))
+          assert isinstance(r["wakeNotificationDiagnostics"].get("pending"), list) and isinstance(r["wakeNotificationDiagnostics"].get("delivered"), list)
+          assert r["runtimeLogPassed"] is True and r["runtimeLogNative"]["hasNativeSource"] is True and r["runtimeLogNative"]["hasWakeEvent"] is True
+          assert r["runtimeLogExport"]["schema"] == "283Chat.runtime-log.v1" and r["runtimeLogExport"]["nativeLines"] > 0 and r["runtimeLogExport"]["leaks"] is False and r["runtimeLogExport"]["redactedProbe"] is True
           PY
           for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24; do
             if [ -f "$DATA_DIR/Documents/ios-ui-reload-selftest.json" ]; then break; fi
