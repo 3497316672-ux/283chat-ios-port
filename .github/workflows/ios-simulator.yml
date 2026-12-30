@@ -138,7 +138,7 @@ jobs:
           assert r["runtimeLogPassed"] is True and r["runtimeLogNative"]["hasNativeSource"] is True and r["runtimeLogNative"]["hasWakeEvent"] is True
           assert r["runtimeLogExport"]["captured"] is True, "Runtime log UI export did not run"
           assert r["runtimeLogExport"]["schema"] == "283Chat.runtime-log.v2" and r["runtimeLogExport"]["nativeLines"] > 0 and r["runtimeLogExport"]["jsEntries"] > 0
-          assert r["runtimeLogExport"]["hasSelectedChatSection"] is True and r["runtimeLogExport"]["legacyKeyAbsent"] is True and r["runtimeLogExport"]["leaks"] is False
+          assert r["runtimeLogExport"]["diagnosticSelectionAbsent"] is True and r["runtimeLogExport"]["legacyKeyAbsent"] is True and r["runtimeLogExport"]["leaks"] is False
           assert r["runtimeLogPrivacy"]["globalAbsent"] is True and r["runtimeLogPrivacy"]["lastModelAbsent"] is True and r["runtimeLogPrivacy"]["lastCrossAbsent"] is True
           assert r["wakeNewBridgeApis"]["markOutboxReadByIds"] is True and r["wakeNewBridgeApis"]["cancelOutboxNotifications"] is True, "New WakeBridge iOS notification/outbox APIs missing"
           assert r["wakeNewBridgeApis"]["cancelKnownNotifications"] is True and r["wakeNewBridgeApis"]["cancelAllNotifications"] is True, "New WakeBridge iOS cancel APIs missing"
