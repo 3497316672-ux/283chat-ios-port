@@ -140,6 +140,8 @@ jobs:
           assert r["runtimeLogExport"]["schema"] == "283Chat.runtime-log.v2" and r["runtimeLogExport"]["nativeLines"] > 0 and r["runtimeLogExport"]["jsEntries"] > 0
           assert r["runtimeLogExport"]["hasSelectedChatSection"] is True and r["runtimeLogExport"]["legacyKeyAbsent"] is True and r["runtimeLogExport"]["leaks"] is False
           assert r["runtimeLogPrivacy"]["globalAbsent"] is True and r["runtimeLogPrivacy"]["lastModelAbsent"] is True and r["runtimeLogPrivacy"]["lastCrossAbsent"] is True
+          assert r["wakeNewBridgeApis"]["markOutboxReadByIds"] is True and r["wakeNewBridgeApis"]["cancelOutboxNotifications"] is True, "New WakeBridge iOS notification/outbox APIs missing"
+          assert r["wakeNewBridgeApis"]["cancelKnownNotifications"] is True and r["wakeNewBridgeApis"]["cancelAllNotifications"] is True, "New WakeBridge iOS cancel APIs missing"
           PY
           for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24; do
             if [ -f "$DATA_DIR/Documents/ios-ui-reload-selftest.json" ]; then break; fi

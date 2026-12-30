@@ -23,6 +23,7 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "ensureDailyPlan", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "drainOutbox", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ackOutbox", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "markOutboxReadByIds", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "onUserMessage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "scheduleFromAssistant", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "refreshContext", returnType: CAPPluginReturnPromise),
@@ -31,6 +32,9 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "requestIgnoreBatteryOptimizations", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "notificationDiagnostics", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "clearWakeNotifications", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "cancelOutboxNotifications", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "cancelKnownNotifications", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "cancelAllNotifications", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "resetRateStateForSimulatorTest", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getRuntimeLog", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "clearRuntimeLog", returnType: CAPPluginReturnPromise)
@@ -142,6 +146,12 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         RuntimeLog.append("wake.ack_outbox", "count=\(ids.count)")
         call.resolve()
     }
+    @objc func markOutboxReadByIds(_ call: CAPPluginCall) {
+        let ids = call.options["ids"] as? [String] ?? []
+        WakeProactiveEngine.markOutboxDropped(ids: ids)
+        RuntimeLog.append("wake.mark_outbox_read", "count=\(ids.count)")
+        call.resolve(["ok": true, "count": ids.count])
+    }
     @objc func onUserMessage(_ call: CAPPluginCall) { call.resolve() }
     @objc func scheduleFromAssistant(_ call: CAPPluginCall) {
         let minutes = (call.options["delayMinutes"] as? NSNumber)?.doubleValue ?? 0
@@ -184,6 +194,41 @@ public class WakeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
                 DispatchQueue.main.async { call.resolve(["removedRequestIds": ids]) }
             }
         }
+    }
+
+    @objc func cancelOutboxNotifications(_ call: CAPPluginCall) {
+        let ids = call.options["ids"] as? [String] ?? []
+        let identifiers = ids.filter { !$0.isEmpty }.map { "wake-message-\($0)" }
+        if !identifiers.isEmpty {
+            let center = UNUserNotificationCenter.current()
+            center.removePendingNotificationRequests(withIdentifiers: identifiers)
+            center.removeDeliveredNotifications(withIdentifiers: identifiers)
+        }
+        RuntimeLog.append("wake.cancel_outbox_notifications", "count=\(identifiers.count)")
+        call.resolve(["ok": true, "count": identifiers.count])
+    }
+
+    @objc func cancelKnownNotifications(_ call: CAPPluginCall) {
+        let prefixes = ["wake-message-", "wake-test-", "reply-"]
+        let center = UNUserNotificationCenter.current()
+        center.getPendingNotificationRequests { requests in
+            let pendingIds = requests.map { $0.identifier }.filter { id in prefixes.contains { id.hasPrefix($0) } }
+            center.removePendingNotificationRequests(withIdentifiers: pendingIds)
+            center.getDeliveredNotifications { delivered in
+                let deliveredIds = delivered.map { $0.request.identifier }.filter { id in prefixes.contains { id.hasPrefix($0) } }
+                center.removeDeliveredNotifications(withIdentifiers: deliveredIds)
+                RuntimeLog.append("wake.cancel_known_notifications", "pending=\(pendingIds.count) delivered=\(deliveredIds.count)")
+                DispatchQueue.main.async { call.resolve(["ok": true, "removedRequestIds": pendingIds, "removedDeliveredIds": deliveredIds]) }
+            }
+        }
+    }
+
+    @objc func cancelAllNotifications(_ call: CAPPluginCall) {
+        let center = UNUserNotificationCenter.current()
+        center.removeAllPendingNotificationRequests()
+        center.removeAllDeliveredNotifications()
+        RuntimeLog.append("wake.cancel_all_notifications")
+        call.resolve(["ok": true])
     }
 
     @objc func requestIgnoreBatteryOptimizations(_ call: CAPPluginCall) { call.resolve(["supported": false]) }

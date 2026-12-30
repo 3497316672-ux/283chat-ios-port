@@ -154,6 +154,35 @@ enum WakeProactiveEngine {
         RuntimeLog.append("wake.acknowledged", "ids=\(ids.count) remaining=\(remaining.count)")
     }
 
+    /// Removes outbox rows that the JS merge rejected as invalid (missing conversation, language guard, duplicate).
+    /// Unlike a normal ack, these rows were never delivered, so they must not consume sent quota.
+    static func markOutboxDropped(ids: [String]) {
+        guard !ids.isEmpty else { return }
+        _ = expireStaleDeliveries(now: nowMs())
+        let dropIds = Set(ids)
+        let all = rawOutbox()
+        var counts = defaults.dictionary(forKey: unreadKey) ?? [:]
+        var removed: [String] = []
+        for message in all where dropIds.contains(message["id"] as? String ?? "") {
+            let state = deliveryState(message)
+            if state == "legacy" || state == "pending_delivery" || state == "claimed_delivery" {
+                let characterId = message["characterId"] as? String ?? ""
+                let old = (counts[characterId] as? NSNumber)?.intValue ?? 0
+                counts[characterId] = max(0, old - 1)
+            }
+            removed.append(message["id"] as? String ?? "")
+        }
+        let remaining = all.filter { !dropIds.contains($0["id"] as? String ?? "") }
+        defaults.set(remaining, forKey: outboxKey)
+        defaults.set(counts, forKey: unreadKey)
+        let identifiers = removed.filter { !$0.isEmpty }.map { "wake-message-\($0)" }
+        if !identifiers.isEmpty {
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: identifiers)
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: identifiers)
+        }
+        RuntimeLog.append("wake.dropped_outbox", "count=\(removed.count) remaining=\(remaining.count)")
+    }
+
     private static func dayString(_ date: Date = Date()) -> String {
         let f = DateFormatter()
         f.calendar = Calendar.current
