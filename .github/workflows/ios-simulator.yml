@@ -7,7 +7,7 @@ on:
 
 jobs:
   build-and-launch:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 35
     env:
       GH_TOKEN: ${{ github.token }}
