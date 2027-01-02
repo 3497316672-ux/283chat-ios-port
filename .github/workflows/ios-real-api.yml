@@ -19,7 +19,7 @@ jobs:
       - name: Extract synced Web assets
         run: |
           mkdir -p www artifacts
-          tar -xzf www-2.0.0.tar.gz -C www
+          tar -xzf www-2.1.0.tar.gz -C www
       - name: Inject real API mode from repository secrets
         env:
           IOS_DEEPSEEK_KEY: ${{ secrets.IOS_DEEPSEEK_KEY }}

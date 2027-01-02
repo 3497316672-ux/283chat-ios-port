@@ -16,10 +16,10 @@ jobs:
         run: corepack enable
       - name: Install Capacitor iOS project dependencies
         run: pnpm install --frozen-lockfile
-      - name: Extract 2.0.0 Web assets for the simulator shell
+      - name: Extract 2.1.0 Web assets for the simulator shell
         run: |
           mkdir -p www artifacts
-          tar -xzf www-2.0.0.tar.gz -C www
+          tar -xzf www-2.1.0.tar.gz -C www
       - name: Sync web assets into iOS project
         run: node node_modules/@capacitor/cli/bin/capacitor sync ios
       - name: Patch generated SPM manifest

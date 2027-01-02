@@ -1,10 +1,10 @@
-# 283Chat iOS port workspace
+# 283Chat iOS port workspace (2.1.0)
 
-This is a GitHub-hosted macOS / iPhone Simulator build workspace for 283Chat 1.3.2.3B.2.1. It is not yet a verified feature-complete iPhone release.
+This is a GitHub-hosted macOS / iPhone Simulator build workspace for 283Chat 2.1.0 (build 149). It is not yet a verified feature-complete iPhone release.
 
 ## Current scope
 
-- Web assets: latest Android 3B.2.1 `app.groupchat.3B21.js` (SHA-256 `50ba5e32…`), including final nativePromise message-order guard.
+- Web assets: Android 2.1.0 shared bundle `assets/index-CYt2rvrg.js` (SHA-256 `e24f0e6f8089d1e7d8db7373831e2cf85caa5c8037b60d5936564f0d0ca7a523`), plus the 29 synced persona sheets and manifest. Includes the 2.1.0 pre-send screen, dual-track affinity policy, per-character minor dual-track, judge stage one and bilingual validation.
 - Native shell: Capacitor 9.2.0, iOS 16+, Xcode project under `ios/App`.
 - CI: `.github/workflows/ios-simulator.yml` runs on GitHub macOS, installs dependencies, syncs assets, builds with xcodebuild, boots an iPhone simulator, installs/launches the app, screenshots and uploads the xcodebuild/app logs.
 
